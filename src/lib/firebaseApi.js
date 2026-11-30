@@ -367,6 +367,8 @@ export async function createSale(input) {
     // Auto-create financeRecord agar transaksi masuk ke Buku Kas & Keuangan
     const financeRef = doc(collection(db, 'financeRecords'))
     const keterangan = salesPersonName || input.defaultSalesName || cashier.name || 'Kasir'
+    // Untuk transaksi rumah, omzet dicatat = modal (totalCost)
+    const recordOmzet = isRumah ? totalCost : total
     tx.set(financeRef, {
       sourceType: isRumah ? 'rumah' : 'sale',
       sourceId: saleRef.id,
@@ -380,7 +382,7 @@ export async function createSale(input) {
       inDus: 0,
       outDus: totalQty,
       outBnsDus: 0,
-      omzet: total,
+      omzet: recordOmzet,
       magatiFee,
       salesFee,
       uangModal, // Hanya terisi jika Tunai (diterima kasir), 0 jika Transfer (langsung ke owner)

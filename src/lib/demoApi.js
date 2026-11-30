@@ -341,6 +341,7 @@ export async function createSale(input) {
   // Auto-create financeRecord agar transaksi masuk ke Buku Kas & Keuangan
   if (!state.financeRecords) state.financeRecords = []
   const keterangan = String(input.salesPersonName || input.defaultSalesName || cashier.name || 'Kasir')
+  const recordOmzet = isRumah ? totalCost : total
   state.financeRecords.push({
     id: uid(),
     sourceType: isRumah ? 'rumah' : 'sale',
@@ -355,7 +356,7 @@ export async function createSale(input) {
     inDus: 0,
     outDus: totalQty,
     outBnsDus: 0,
-    omzet: total,
+    omzet: recordOmzet,
     magatiFee,
     salesFee,
     uangModal, // Hanya terisi jika Tunai (diterima kasir), 0 jika Transfer (langsung ke owner)

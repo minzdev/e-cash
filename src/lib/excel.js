@@ -226,7 +226,13 @@ export async function exportFinanceTemplateExcel({
     const inD = Number(rec.inDus) || 0
     const outD = Number(rec.outDus) || 0
     const outB = Number(rec.outBnsDus) || 0
-    const omz = Number(rec.omzet) || 0
+    const isRumah = rec.type === 'rumah' || rec.sourceType === 'rumah' || rec.customerNote?.toLowerCase() === 'rumah' || rec.customerNote?.toLowerCase().includes('rumah')
+    
+    // Transaksi rumah mencatat omzet = modal
+    const estimatedCost = outD * (Number(settings?.defaultCostPrice) || 35000)
+    const omz = isRumah
+      ? (Number(rec.omzet) > 0 ? Number(rec.omzet) : (Number(rec.uangModal) > 0 ? Number(rec.uangModal) : estimatedCost))
+      : (Number(rec.omzet) || 0)
     const mag = Number(rec.magatiFee) || 0
     const mod = Number(rec.uangModal) || 0
     const tf = Number(rec.tfSaldo) || 0
@@ -238,7 +244,7 @@ export async function exportFinanceTemplateExcel({
     // Perhitungan kas: sesuai template user, kas bertambah dengan fee magati dan tf saldo, atau omzet dikurangi pengeluaran operasional
     if (mag > 0) {
       currentCash += mag + tf - outKas
-    } else if (omz > 0 && rec.type !== 'rumah') {
+    } else if (omz > 0 && !isRumah) {
       currentCash += omz + tf - outKas
     } else {
       currentCash += tf - outKas

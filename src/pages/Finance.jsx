@@ -305,7 +305,14 @@ export default function Finance() {
       const inD = Number(rec.inDus) || 0
       const outD = Number(rec.outDus) || 0
       const outB = Number(rec.outBnsDus) || 0
-      const omz = Number(rec.omzet) || 0
+      const isRumah = rec.type === 'rumah' || rec.sourceType === 'rumah' || rec.customerNote?.toLowerCase() === 'rumah' || rec.customerNote?.toLowerCase().includes('rumah')
+      
+      // Jika transaksi rumah, nilai omzet yang dicatat dan ditampilkan adalah modal (cost), atau rec.omzet jika sudah terisi modal
+      // Default modal per pcs jika tidak tercatat adalah 35000 (atau harga modal produk susu)
+      const estimatedCost = outD * (Number(settings?.defaultCostPrice) || 35000)
+      const omz = isRumah
+        ? (Number(rec.omzet) > 0 ? Number(rec.omzet) : (Number(rec.uangModal) > 0 ? Number(rec.uangModal) : estimatedCost))
+        : (Number(rec.omzet) || 0)
       const mag = Number(rec.magatiFee) || 0
       const sFee = Number(rec.salesFee) || 0
       const mod = Number(rec.uangModal) || 0
@@ -315,9 +322,10 @@ export default function Finance() {
       currentStock = currentStock + inD - outD - outB
 
       // Akumulasi kas sesuai template buku kas (berdasarkan pendapatan fee magati & tf saldo atau omzet)
+      // Transaksi rumah gratis tidak menambah kas (omzet hanya catatan modal)
       if (mag > 0) {
         currentCash += mag + tf - outK
-      } else if (omz > 0 && rec.type !== 'rumah') {
+      } else if (omz > 0 && !isRumah) {
         currentCash += omz + tf - outK
       } else {
         currentCash += tf - outK
@@ -336,6 +344,7 @@ export default function Finance() {
       return {
         ...rec,
         rowNumber: index + 1,
+        omzet: omz,
         runningStock: currentStock,
         runningCash: currentCash,
       }
