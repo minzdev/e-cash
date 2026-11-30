@@ -154,11 +154,18 @@ export default function SalesPersons() {
     }
   }
 
-  // Hitung akumulasi real-time komisi fee, total transaksi, dan total pcs per sales berdasarkan filter periode
+  // Hitung akumulasi real-time komisi fee, total transaksi, total pcs (rincian eceran & grosir) per sales berdasarkan filter periode
   const salesStatsMap = useMemo(() => {
     const map = {}
     ;(salesPersons || []).forEach((p) => {
-      map[p.id] = { totalTx: 0, totalPcs: 0, totalFee: 0, totalOmzet: 0 }
+      map[p.id] = {
+        totalTx: 0,
+        totalPcs: 0,
+        retailPcs: 0,
+        wholesalePcs: 0,
+        totalFee: 0,
+        totalOmzet: 0,
+      }
     })
 
     const records = (financeRecords || []).filter((rec) => {
@@ -179,13 +186,27 @@ export default function SalesPersons() {
 
       if (matched) {
         if (!map[matched.id]) {
-          map[matched.id] = { totalTx: 0, totalPcs: 0, totalFee: 0, totalOmzet: 0 }
+          map[matched.id] = {
+            totalTx: 0,
+            totalPcs: 0,
+            retailPcs: 0,
+            wholesalePcs: 0,
+            totalFee: 0,
+            totalOmzet: 0,
+          }
         }
         const pcs = Number(rec.outDus) || 0
         const fee = Number(rec.salesFee) || 0
         const omz = Number(rec.omzet) || 0
+        const isGrosir = rec.priceTier === 'grosir' || rec.priceTier === 'wholesale'
+
         map[matched.id].totalTx += 1
         map[matched.id].totalPcs += pcs
+        if (isGrosir) {
+          map[matched.id].wholesalePcs += pcs
+        } else {
+          map[matched.id].retailPcs += pcs
+        }
         map[matched.id].totalFee += fee
         map[matched.id].totalOmzet += omz
       }
@@ -200,6 +221,14 @@ export default function SalesPersons() {
 
   const totalAccumulatedPcs = useMemo(() => {
     return Object.values(salesStatsMap).reduce((sum, s) => sum + (s.totalPcs || 0), 0)
+  }, [salesStatsMap])
+
+  const totalRetailPcs = useMemo(() => {
+    return Object.values(salesStatsMap).reduce((sum, s) => sum + (s.retailPcs || 0), 0)
+  }, [salesStatsMap])
+
+  const totalWholesalePcs = useMemo(() => {
+    return Object.values(salesStatsMap).reduce((sum, s) => sum + (s.wholesalePcs || 0), 0)
   }, [salesStatsMap])
 
   // Filter list
@@ -267,7 +296,11 @@ export default function SalesPersons() {
             <PackageCheck size={18} className="text-amber-600" />
           </div>
           <p className="mt-2 text-2xl font-extrabold text-slate-900">{totalAccumulatedPcs} Pcs</p>
-          <p className="mt-1 text-[11px] text-slate-500">Total volume penjualan sales</p>
+          <div className="mt-1 flex items-center gap-2 text-[11px] font-medium text-slate-600">
+            <span>Eceran: <strong className="text-brand-700">{totalRetailPcs} pcs</strong></span>
+            <span>·</span>
+            <span>Grosir: <strong className="text-amber-700">{totalWholesalePcs} pcs</strong></span>
+          </div>
         </div>
       </div>
 
@@ -330,8 +363,8 @@ export default function SalesPersons() {
                   <th className="px-3 py-3 text-center w-12">NO</th>
                   <th className="px-4 py-3 text-left">NAMA SALES / PEMBAWA</th>
                   <th className="px-4 py-3 text-right w-44">TARIF KOMISI / PCS</th>
-                  <th className="px-4 py-3 text-center w-36">BARANG TERJUAL</th>
-                  <th className="px-4 py-3 text-right w-48">TOTAL FEE (REALTIME)</th>
+                  <th className="px-4 py-3 text-center w-48">BARANG TERJUAL</th>
+                  <th className="px-4 py-3 text-right w-44">TOTAL FEE (REALTIME)</th>
                   <th className="px-4 py-3 text-center w-28">STATUS</th>
                   <th className="px-4 py-3 text-center w-32">TGL DIBUAT</th>
                   <th className="px-4 py-3 text-center w-24">AKSI</th>
@@ -340,7 +373,7 @@ export default function SalesPersons() {
               <tbody className="divide-y divide-slate-100">
                 {filteredList.map((person, index) => {
                   const isActive = person.active !== false
-                  const pStats = salesStatsMap[person.id] || { totalTx: 0, totalPcs: 0, totalFee: 0 }
+                  const pStats = salesStatsMap[person.id] || { totalTx: 0, totalPcs: 0, retailPcs: 0, wholesalePcs: 0, totalFee: 0 }
                   return (
                     <tr key={person.id} className="transition hover:bg-slate-50/80">
                       <td className="px-3 py-3 text-center text-slate-500 font-medium">
@@ -374,9 +407,17 @@ export default function SalesPersons() {
                         </div>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <div className="flex flex-col items-center">
-                          <span className="font-bold text-slate-800">{pStats.totalPcs} Pcs</span>
-                          <span className="text-[10px] text-slate-400">{pStats.totalTx} transaksi</span>
+                        <div className="flex flex-col items-center gap-1">
+                          <span className="text-sm font-extrabold text-slate-900">{pStats.totalPcs} Pcs</span>
+                          <div className="flex items-center gap-1.5 text-[10px]">
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700 font-medium">
+                              Eceran: <strong className="text-brand-700">{pStats.retailPcs}</strong>
+                            </span>
+                            <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-800 font-medium">
+                              Grosir: <strong className="text-amber-700">{pStats.wholesalePcs}</strong>
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-slate-400">({pStats.totalTx} transaksi)</span>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right">
