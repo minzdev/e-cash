@@ -52,13 +52,13 @@ export default function Finance() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [savingSettings, setSavingSettings] = useState(false)
   const [settingsForm, setSettingsForm] = useState({
-    initialCash: settings?.initialCash ?? 626000,
-    initialStockPcs: settings?.initialStockPcs ?? 133,
+    initialCash: settings?.initialCash ?? 0,
+    initialStockPcs: settings?.initialStockPcs ?? 0,
     magatiFeePerPcs: settings?.magatiFeePerPcs ?? 2000,
     salesFeePerPcs: settings?.salesFeePerPcs ?? 0,
-    defaultSalesName: settings?.defaultSalesName || 'Pak bambang',
-    reportProductTitle: settings?.reportProductTitle || 'SUSU KAMBING GIARVA',
-    reportPeriod: settings?.reportPeriod || 'BULAN JULI 2025',
+    defaultSalesName: settings?.defaultSalesName || '',
+    reportProductTitle: settings?.reportProductTitle || '',
+    reportPeriod: settings?.reportPeriod || '',
   })
 
   // State Filter & Pencarian
@@ -84,8 +84,8 @@ export default function Finance() {
   // Form Record Mutasi Kas/Stok
   const [recordForm, setRecordForm] = useState({
     date: dateKey(new Date()),
-    keterangan: settings?.defaultSalesName || 'Pak bambang',
-    type: 'sale', // 'sale' | 'rumah' | 'tf_saldo' | 'cash_out' | 'in_dus' | 'bns_dus'
+    keterangan: settings?.defaultSalesName || '',
+    type: 'sale', // 'sale' | 'rumah' | 'tf_saldo' | 'cash_out' | 'in_dus'
     inDus: 0,
     outDus: 0,
     outBnsDus: 0,
@@ -101,8 +101,8 @@ export default function Finance() {
   // Sinkronisasi form pengaturan ketika modal dibuka
   function openSettingsModal() {
     setSettingsForm({
-      initialCash: settings?.initialCash ?? 626000,
-      initialStockPcs: settings?.initialStockPcs ?? 133,
+      initialCash: settings?.initialCash ?? 0,
+      initialStockPcs: settings?.initialStockPcs ?? 0,
       retailPrice: settings?.retailPrice ?? 50000,
       wholesalePrice: settings?.wholesalePrice ?? 45000,
       wholesaleMinQty: settings?.wholesaleMinQty ?? 20,
@@ -112,9 +112,9 @@ export default function Finance() {
       salesFeeRetail: settings?.salesFeeRetail ?? 5000,
       salesFeeWholesale: settings?.salesFeeWholesale ?? 3000,
       salesFeePerPcs: settings?.salesFeeWholesale ?? 3000,
-      defaultSalesName: settings?.defaultSalesName || 'Pak bambang',
-      reportProductTitle: settings?.reportProductTitle || 'SUSU KAMBING GIARVA',
-      reportPeriod: settings?.reportPeriod || 'BULAN JULI 2025',
+      defaultSalesName: settings?.defaultSalesName || '',
+      reportProductTitle: settings?.reportProductTitle || '',
+      reportPeriod: settings?.reportPeriod || '',
     })
     setSettingsOpen(true)
   }
@@ -136,9 +136,9 @@ export default function Finance() {
         salesFeeRetail: Number(settingsForm.salesFeeRetail) || 5000,
         salesFeeWholesale: Number(settingsForm.salesFeeWholesale) || 3000,
         salesFeePerPcs: Number(settingsForm.salesFeeWholesale) || 3000,
-        defaultSalesName: settingsForm.defaultSalesName.trim() || 'Pak bambang',
-        reportProductTitle: settingsForm.reportProductTitle.trim() || 'SUSU KAMBING GIARVA',
-        reportPeriod: settingsForm.reportPeriod.trim() || 'BULAN JULI 2025',
+        defaultSalesName: settingsForm.defaultSalesName.trim(),
+        reportProductTitle: settingsForm.reportProductTitle.trim(),
+        reportPeriod: settingsForm.reportPeriod.trim(),
       })
       toast.success('Pengaturan parameter keuangan berhasil disimpan')
       setSettingsOpen(false)
@@ -154,7 +154,7 @@ export default function Finance() {
     setEditingRecord(null)
     setRecordForm({
       date: dateKey(new Date()),
-      keterangan: settings?.defaultSalesName || 'Pak bambang',
+      keterangan: settings?.defaultSalesName || '',
       type: 'sale',
       inDus: 0,
       outDus: 0,
@@ -286,8 +286,8 @@ export default function Finance() {
 
   // Hitung running balances kas & stok secara real-time
   const { tableRows, totals, endingCash, endingStock } = useMemo(() => {
-    const initialCash = Number(settings?.initialCash) || 626000
-    const initialStockPcs = Number(settings?.initialStockPcs) || 133
+    const initialCash = Number(settings?.initialCash ?? 0)
+    const initialStockPcs = Number(settings?.initialStockPcs ?? 0)
 
     let currentStock = initialStockPcs
     let currentCash = initialCash
@@ -396,7 +396,7 @@ export default function Finance() {
       {/* Header Halaman & Aksi Cepat */}
       <PageHeading
         title="Buku Kas & Keuangan"
-        description={`${settings?.reportProductTitle || 'SUSU KAMBING GIARVA'} · ${settings?.reportPeriod || 'BULAN JULI 2025'}`}
+        description={`${settings?.reportProductTitle || settings?.storeName || 'Laporan Keuangan'} · ${settings?.reportPeriod || 'Catatan Kas & Stok Realtime'}`}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -436,7 +436,7 @@ export default function Finance() {
           </p>
           <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-emerald-200/60 pt-2 text-[11px] text-slate-600">
             <span className="truncate">Saldo Awal</span>
-            <span className="whitespace-nowrap font-bold text-slate-800">{formatRupiah(settings?.initialCash ?? 626000)}</span>
+            <span className="whitespace-nowrap font-bold text-slate-800">{formatRupiah(settings?.initialCash ?? 0)}</span>
           </div>
         </div>
 
@@ -451,7 +451,7 @@ export default function Finance() {
           </p>
           <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-sky-200/60 pt-2 text-[11px] text-slate-600">
             <span className="truncate">Saldo Awal</span>
-            <span className="whitespace-nowrap font-bold text-slate-800">{formatNumber(settings?.initialStockPcs ?? 133)} Pcs</span>
+            <span className="whitespace-nowrap font-bold text-slate-800">{formatNumber(settings?.initialStockPcs ?? 0)} Pcs</span>
           </div>
         </div>
 
@@ -581,7 +581,7 @@ export default function Finance() {
                 <td className="border border-slate-300 px-2 py-2 text-center text-slate-400">-</td>
                 <td className="border border-slate-300 px-2 py-2 text-center text-slate-400">-</td>
                 <td className="border border-slate-300 px-2 py-2 text-center font-extrabold text-sky-800">
-                  {settings?.initialStockPcs ?? 133}
+                  {settings?.initialStockPcs ?? 0}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 text-right text-slate-400">-</td>
                 <td className="border border-slate-300 px-3 py-2 text-right text-slate-400">-</td>
@@ -589,7 +589,7 @@ export default function Finance() {
                 <td className="border border-slate-300 px-3 py-2 text-right text-slate-400">-</td>
                 <td className="border border-slate-300 px-3 py-2 text-right text-slate-400">-</td>
                 <td className="border border-slate-300 px-3 py-2 text-right font-extrabold text-emerald-800">
-                  {formatNumber(settings?.initialCash ?? 626000)}
+                  {formatNumber(settings?.initialCash ?? 0)}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 text-slate-500 italic">Saldo awal acuan</td>
                 <td className="border border-slate-300 px-2 py-2 text-center">
@@ -871,7 +871,7 @@ export default function Finance() {
             label="Nama Pembawa Default (Sales / Kasir)"
             value={settingsForm.defaultSalesName}
             onChange={(e) => setSettingsForm({ ...settingsForm, defaultSalesName: e.target.value })}
-            placeholder="Contoh: Pak bambang"
+            placeholder="Contoh: Nama Sales / Kasir"
           />
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -879,13 +879,13 @@ export default function Finance() {
               label="Nama Produk di Judul Laporan"
               value={settingsForm.reportProductTitle}
               onChange={(e) => setSettingsForm({ ...settingsForm, reportProductTitle: e.target.value })}
-              placeholder="Contoh: SUSU KAMBING GIARVA"
+              placeholder="Contoh: Nama Toko / Produk Utama"
             />
             <Input
               label="Periode Laporan"
               value={settingsForm.reportPeriod}
               onChange={(e) => setSettingsForm({ ...settingsForm, reportPeriod: e.target.value })}
-              placeholder="Contoh: BULAN JULI 2025"
+              placeholder="Contoh: BULAN DESEMBER 2026"
             />
           </div>
         </div>

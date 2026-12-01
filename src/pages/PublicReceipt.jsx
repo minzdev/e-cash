@@ -20,7 +20,12 @@ export default function PublicReceipt() {
     api
       .getSale(saleId)
       .then((result) => {
-        if (!cancelled) setSale(result)
+        if (!cancelled) {
+          setSale(result)
+          if (result?.storeSnapshot) {
+            setSettings((prev) => ({ ...prev, ...result.storeSnapshot }))
+          }
+        }
       })
       .catch(() => {
         if (!cancelled) setSale(null)
@@ -28,12 +33,8 @@ export default function PublicReceipt() {
       .finally(() => {
         if (!cancelled) setLoading(false)
       })
-    const unsubscribe = api.subscribeSettings((value) => {
-      if (!cancelled) setSettings({ ...DEFAULT_SETTINGS, ...value })
-    })
     return () => {
       cancelled = true
-      unsubscribe?.()
     }
   }, [saleId])
 

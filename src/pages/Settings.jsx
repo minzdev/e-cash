@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
+  AlertTriangle,
   CheckCircle2,
   Landmark,
   LogOut,
@@ -25,6 +26,7 @@ import {
   Card,
   CardHeader,
   Input,
+  Modal,
   PageHeading,
   RupiahInput,
   Textarea,
@@ -40,6 +42,8 @@ export default function SettingsPage() {
   const [form, setForm] = useState({ ...DEFAULT_SETTINGS })
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [clearOpen, setClearOpen] = useState(false)
+  const [clearing, setClearing] = useState(false)
 
   useEffect(() => {
     if (!dirty) setForm({ ...DEFAULT_SETTINGS, ...settings })
@@ -79,9 +83,9 @@ export default function SettingsPage() {
         salesFeeRetail: Number(form.salesFeeRetail) || 5000,
         salesFeeWholesale: Number(form.salesFeeWholesale) || 3000,
         salesFeePerPcs: Number(form.salesFeeWholesale || form.salesFeePerPcs) || 3000,
-        defaultSalesName: String(form.defaultSalesName || 'Pak bambang').trim(),
-        reportProductTitle: String(form.reportProductTitle || 'SUSU KAMBING GIARVA').trim(),
-        reportPeriod: String(form.reportPeriod || 'BULAN JULI 2025').trim(),
+        defaultSalesName: String(form.defaultSalesName || '').trim(),
+        reportProductTitle: String(form.reportProductTitle || '').trim(),
+        reportPeriod: String(form.reportPeriod || '').trim(),
       })
       setDirty(false)
       toast.success('Pengaturan berhasil disimpan')
@@ -89,6 +93,20 @@ export default function SettingsPage() {
       toast.error(error.message || 'Gagal menyimpan pengaturan')
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function handleClearAllData() {
+    setClearing(true)
+    try {
+      await api.clearAllData()
+      setClearOpen(false)
+      setDirty(false)
+      toast.success('Semua data produk, transaksi, sales, dan buku kas berhasil dibersihkan')
+    } catch (error) {
+      toast.error(error.message || 'Gagal membersihkan data')
+    } finally {
+      setClearing(false)
     }
   }
 
@@ -308,17 +326,17 @@ export default function SettingsPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <RupiahInput
                   label="Saldo Awal Kas / Uang (Rp)"
-                  value={form.initialCash ?? 626000}
+                  value={form.initialCash ?? 0}
                   onValueChange={(val) => update('initialCash', val)}
-                  hint="Contoh: 626.000"
+                  hint="Saldo kas awal periode (Rp)"
                 />
                 <Input
                   label="Saldo Awal Barang (Pcs)"
                   type="number"
                   min="0"
-                  value={form.initialStockPcs ?? 133}
+                  value={form.initialStockPcs ?? 0}
                   onChange={(event) => update('initialStockPcs', event.target.value)}
-                  hint="Stok awal barang dalam bentuk pcs (contoh: 133)"
+                  hint="Stok awal barang dalam bentuk pcs"
                 />
               </div>
 
@@ -386,21 +404,21 @@ export default function SettingsPage() {
               <div className="grid gap-3 sm:grid-cols-3">
                 <Input
                   label="Nama Pembawa Default (Sales)"
-                  value={form.defaultSalesName ?? 'Pak bambang'}
+                  value={form.defaultSalesName ?? ''}
                   onChange={(event) => update('defaultSalesName', event.target.value)}
-                  placeholder="Contoh: Pak bambang"
+                  placeholder="Contoh: Nama Sales / Kasir"
                 />
                 <Input
                   label="Judul Produk di Laporan"
-                  value={form.reportProductTitle ?? 'SUSU KAMBING GIARVA'}
+                  value={form.reportProductTitle ?? ''}
                   onChange={(event) => update('reportProductTitle', event.target.value)}
-                  placeholder="SUSU KAMBING GIARVA"
+                  placeholder="Contoh: Nama Produk / Toko"
                 />
                 <Input
                   label="Periode Laporan"
-                  value={form.reportPeriod ?? 'BULAN JULI 2025'}
+                  value={form.reportPeriod ?? ''}
                   onChange={(event) => update('reportPeriod', event.target.value)}
-                  placeholder="BULAN JULI 2025"
+                  placeholder="Contoh: BULAN DESEMBER 2026"
                 />
               </div>
             </div>
@@ -411,6 +429,28 @@ export default function SettingsPage() {
               Simpan perubahan
             </Button>
           </div>
+
+          <Card className="border-rose-200 bg-rose-50/30">
+            <CardHeader
+              title="Reset & Bersihkan Semua Data"
+              description="Hapus seluruh data produk, riwayat transaksi, mutasi kas, dan daftar sales di akun ini."
+              icon={AlertTriangle}
+            />
+            <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs leading-relaxed text-slate-600">
+                Gunakan tombol ini jika ingin mengosongkan akun dan memulai pencatatan dari awal (saldo kas & stok kembali ke 0).
+              </p>
+              <Button
+                variant="danger"
+                size="md"
+                icon={Trash2}
+                onClick={() => setClearOpen(true)}
+                className="shrink-0"
+              >
+                Bersihkan Semua Data
+              </Button>
+            </div>
+          </Card>
         </div>
 
         <div className="space-y-4">
@@ -468,6 +508,28 @@ export default function SettingsPage() {
         E-Cash v1.0 · Sistem kasir, manajemen stok, dan laporan keuangan
         <span className="ml-auto">{PRODUCT_EMOJIS.length} ikon produk tersedia</span>
       </div>
+
+      <Modal
+        open={clearOpen}
+        onClose={() => !clearing && setClearOpen(false)}
+        title="Bersihkan Semua Data Akun?"
+        description="Tindakan ini akan menghapus seluruh data transaksi dan inventori pada akun ini."
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setClearOpen(false)} disabled={clearing}>
+              Batal
+            </Button>
+            <Button variant="danger" onClick={handleClearAllData} loading={clearing} icon={Trash2}>
+              Ya, Bersihkan Semua
+            </Button>
+          </div>
+        }
+      >
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs leading-relaxed text-rose-800">
+          Seluruh <strong>produk</strong>, <strong>riwayat transaksi</strong>, <strong>mutasi buku kas &amp; keuangan</strong>, dan <strong>daftar sales</strong> pada akun ini akan dihapus permanen, serta saldo awal kas &amp; stok direset menjadi 0.
+        </div>
+      </Modal>
     </div>
   )
 }

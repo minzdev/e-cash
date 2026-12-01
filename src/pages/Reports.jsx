@@ -227,7 +227,7 @@ export default function Reports() {
         records: financeRecords,
         settings,
         period: settings?.reportPeriod || `BULAN ${formatDate(`${range.from}T00:00:00`, 'MMMM yyyy').toUpperCase()}`,
-        productTitle: settings?.reportProductTitle || 'SUSU KAMBING GIARVA',
+        productTitle: settings?.reportProductTitle || settings?.storeName || 'LAPORAN KEUANGAN',
       })
       toast.success('Laporan Saldo & Keluar Masuk (.xlsx) berhasil diunduh')
     } catch (err) {

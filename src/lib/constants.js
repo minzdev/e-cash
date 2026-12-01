@@ -1,17 +1,17 @@
 export const APP_NAME = 'E-Cash'
 
 export const DEFAULT_SETTINGS = {
-  storeName: 'E-Cash Coffee & Eatery',
-  tagline: 'Kopi enak, harga bersahabat',
-  address: 'Jl. Merdeka No. 12, Jakarta Pusat',
-  phone: '0812-3456-7890',
-  logo: '☕',
+  storeName: 'Toko Saya',
+  tagline: 'Sistem Kasir & Keuangan',
+  address: '',
+  phone: '',
+  logo: '🏪',
   receiptFooter: 'Terima kasih atas kunjungan Anda 🙏',
-  taxEnabled: true,
+  taxEnabled: false,
   taxRate: 11,
   lowStockDefault: 5,
-  initialCash: 626000,
-  initialStockPcs: 133,
+  initialCash: 0,
+  initialStockPcs: 0,
   // Tiering Harga Jual
   retailPrice: 50000,
   wholesalePrice: 45000,
@@ -24,9 +24,9 @@ export const DEFAULT_SETTINGS = {
   salesFeeRetail: 5000,
   salesFeeWholesale: 3000,
   salesFeePerPcs: 3000, // fallback
-  defaultSalesName: 'Pak bambang',
-  reportProductTitle: 'SUSU KAMBING GIARVA',
-  reportPeriod: 'BULAN JULI 2025',
+  defaultSalesName: '',
+  reportProductTitle: '',
+  reportPeriod: '',
   cashCalculationMode: 'magati', // 'magati' | 'omzet'
   currency: 'IDR',
 }

@@ -31,23 +31,23 @@ export function StoreProvider({ children }) {
       api.subscribeProducts((items) => {
         setProducts(items)
         setLoaded((prev) => ({ ...prev, products: true }))
-      }),
+      }, user.uid),
       api.subscribeSales((items) => {
         setSales(items)
         setLoaded((prev) => ({ ...prev, sales: true }))
-      }),
+      }, user.uid),
       api.subscribeFinanceRecords?.((items) => {
         setFinanceRecords(items || [])
         setLoaded((prev) => ({ ...prev, financeRecords: true }))
-      }),
+      }, user.uid),
       api.subscribeSalesPersons?.((items) => {
         setSalesPersons(items || [])
         setLoaded((prev) => ({ ...prev, salesPersons: true }))
-      }),
+      }, user.uid),
       api.subscribeSettings((value) => {
         setSettings({ ...DEFAULT_SETTINGS, ...value })
         setLoaded((prev) => ({ ...prev, settings: true }))
-      }),
+      }, user.uid),
     ]
 
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe?.())

@@ -4,6 +4,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   limit,
   onSnapshot,
   orderBy,
@@ -12,12 +13,27 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore'
-import { db } from './firebase'
+import { auth, db } from './firebase'
 import { DEFAULT_SETTINGS } from './constants'
 import { dateKey, toDate } from './format'
 
 const SALES_LIMIT = 1000
+
+function resolveUid(explicitUid) {
+  const uid = explicitUid || auth?.currentUser?.uid
+  if (!uid) throw new Error('Sesi pengguna tidak ditemukan. Silakan masuk kembali.')
+  return uid
+}
+
+function userCollection(name, explicitUid) {
+  return collection(db, 'users', resolveUid(explicitUid), name)
+}
+
+function userDoc(name, id, explicitUid) {
+  return doc(db, 'users', resolveUid(explicitUid), name, id)
+}
 
 function mapDocs(snapshot) {
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
@@ -31,12 +47,13 @@ function sortSales(list) {
   return [...list].sort((a, b) => (toDate(b.createdAt)?.getTime() || 0) - (toDate(a.createdAt)?.getTime() || 0))
 }
 
-export function subscribeProducts(callback) {
-  if (!db) {
+export function subscribeProducts(callback, explicitUid) {
+  const uid = explicitUid || auth?.currentUser?.uid
+  if (!db || !uid) {
     callback([])
-    return () => {}
+    return () => { }
   }
-  const q = query(collection(db, 'products'), orderBy('name', 'asc'))
+  const q = query(userCollection('products', uid), orderBy('name', 'asc'))
   return onSnapshot(
     q,
     (snapshot) => callback(sortProducts(mapDocs(snapshot))),
@@ -47,12 +64,13 @@ export function subscribeProducts(callback) {
   )
 }
 
-export function subscribeSales(callback) {
-  if (!db) {
+export function subscribeSales(callback, explicitUid) {
+  const uid = explicitUid || auth?.currentUser?.uid
+  if (!db || !uid) {
     callback([])
-    return () => {}
+    return () => { }
   }
-  const q = query(collection(db, 'sales'), orderBy('createdAt', 'desc'), limit(SALES_LIMIT))
+  const q = query(userCollection('sales', uid), orderBy('createdAt', 'desc'), limit(SALES_LIMIT))
   return onSnapshot(
     q,
     (snapshot) => callback(sortSales(mapDocs(snapshot))),
@@ -63,13 +81,14 @@ export function subscribeSales(callback) {
   )
 }
 
-export function subscribeSettings(callback) {
-  if (!db) {
+export function subscribeSettings(callback, explicitUid) {
+  const uid = explicitUid || auth?.currentUser?.uid
+  if (!db || !uid) {
     callback(DEFAULT_SETTINGS)
-    return () => {}
+    return () => { }
   }
   return onSnapshot(
-    doc(db, 'settings', 'store'),
+    userDoc('settings', 'store', uid),
     (snapshot) => callback({ ...DEFAULT_SETTINGS, ...(snapshot.exists() ? snapshot.data() : {}) }),
     (error) => {
       console.error('[e-cash] subscribeSettings', error)
@@ -78,12 +97,13 @@ export function subscribeSettings(callback) {
   )
 }
 
-export function subscribeFinanceRecords(callback) {
-  if (!db) {
+export function subscribeFinanceRecords(callback, explicitUid) {
+  const uid = explicitUid || auth?.currentUser?.uid
+  if (!db || !uid) {
     callback([])
-    return () => {}
+    return () => { }
   }
-  const q = query(collection(db, 'financeRecords'), orderBy('createdAt', 'desc'), limit(SALES_LIMIT))
+  const q = query(userCollection('financeRecords', uid), orderBy('createdAt', 'desc'), limit(SALES_LIMIT))
   return onSnapshot(
     q,
     (snapshot) => {
@@ -102,12 +122,13 @@ export function subscribeFinanceRecords(callback) {
 }
 
 // ── Sales Persons (Daftar Sales / Pembawa) ───────────────────────────────────
-export function subscribeSalesPersons(callback) {
-  if (!db) {
+export function subscribeSalesPersons(callback, explicitUid) {
+  const uid = explicitUid || auth?.currentUser?.uid
+  if (!db || !uid) {
     callback([])
-    return () => {}
+    return () => { }
   }
-  const q = query(collection(db, 'salesPersons'), orderBy('name', 'asc'))
+  const q = query(userCollection('salesPersons', uid), orderBy('name', 'asc'))
   return onSnapshot(
     q,
     (snapshot) => callback(mapDocs(snapshot)),
@@ -121,11 +142,11 @@ export function subscribeSalesPersons(callback) {
 export async function createSalesPerson(input) {
   const feeRetail = Math.max(0, Number(input.feeRetail ?? input.feePerPcs ?? 5000))
   const feeWholesale = Math.max(0, Number(input.feeWholesale ?? input.feePerPcs ?? 3000))
-  const ref = await addDoc(collection(db, 'salesPersons'), {
+  const ref = await addDoc(userCollection('salesPersons'), {
     name: String(input.name || '').trim(),
     feeRetail,
     feeWholesale,
-    feePerPcs: feeWholesale, // fallback backward compatibility
+    feePerPcs: feeWholesale,
     active: input.active !== false,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -136,7 +157,7 @@ export async function createSalesPerson(input) {
 export async function updateSalesPerson(id, input) {
   const feeRetail = Math.max(0, Number(input.feeRetail ?? input.feePerPcs ?? 5000))
   const feeWholesale = Math.max(0, Number(input.feeWholesale ?? input.feePerPcs ?? 3000))
-  await updateDoc(doc(db, 'salesPersons', id), {
+  await updateDoc(userDoc('salesPersons', id), {
     name: String(input.name || '').trim(),
     feeRetail,
     feeWholesale,
@@ -147,15 +168,15 @@ export async function updateSalesPerson(id, input) {
 }
 
 export async function deleteSalesPerson(id) {
-  await deleteDoc(doc(db, 'salesPersons', id))
+  await deleteDoc(userDoc('salesPersons', id))
 }
 
 export async function createFinanceRecord(input) {
-  const ref = await addDoc(collection(db, 'financeRecords'), {
+  const ref = await addDoc(userCollection('financeRecords'), {
     ...input,
     inDus: Number(input.inDus) || 0,
     outDus: Number(input.outDus) || 0,
-    outBnsDus: Number(input.outBnsDus) || 0,
+    outBnsDus: 0,
     omzet: Number(input.omzet) || 0,
     magatiFee: Number(input.magatiFee) || 0,
     salesFee: Number(input.salesFee) || 0,
@@ -169,11 +190,11 @@ export async function createFinanceRecord(input) {
 }
 
 export async function updateFinanceRecord(id, input) {
-  await updateDoc(doc(db, 'financeRecords', id), {
+  await updateDoc(userDoc('financeRecords', id), {
     ...input,
     inDus: Number(input.inDus) || 0,
     outDus: Number(input.outDus) || 0,
-    outBnsDus: Number(input.outBnsDus) || 0,
+    outBnsDus: 0,
     omzet: Number(input.omzet) || 0,
     magatiFee: Number(input.magatiFee) || 0,
     salesFee: Number(input.salesFee) || 0,
@@ -185,11 +206,11 @@ export async function updateFinanceRecord(id, input) {
 }
 
 export async function deleteFinanceRecord(id) {
-  await deleteDoc(doc(db, 'financeRecords', id))
+  await deleteDoc(userDoc('financeRecords', id))
 }
 
 export async function createProduct(input) {
-  const ref = await addDoc(collection(db, 'products'), {
+  const ref = await addDoc(userCollection('products'), {
     ...input,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -198,17 +219,18 @@ export async function createProduct(input) {
 }
 
 export async function updateProduct(id, input) {
-  await updateDoc(doc(db, 'products', id), { ...input, updatedAt: serverTimestamp() })
+  await updateDoc(userDoc('products', id), { ...input, updatedAt: serverTimestamp() })
 }
 
 export async function deleteProduct(id) {
-  await deleteDoc(doc(db, 'products', id))
+  await deleteDoc(userDoc('products', id))
 }
 
 export async function adjustStock(productId, delta, options = {}) {
+  const uid = resolveUid(options.userId)
   const quantity = Number(delta)
   if (!Number.isFinite(quantity) || quantity === 0) throw new Error('Jumlah stok tidak valid.')
-  const productRef = doc(db, 'products', productId)
+  const productRef = userDoc('products', productId, uid)
   await runTransaction(db, async (tx) => {
     const snapshot = await tx.get(productRef)
     if (!snapshot.exists()) throw new Error('Produk tidak ditemukan.')
@@ -217,7 +239,7 @@ export async function adjustStock(productId, delta, options = {}) {
     const after = before + quantity
     if (after < 0) throw new Error('Stok tidak boleh negatif.')
     tx.update(productRef, { stock: after, updatedAt: serverTimestamp() })
-    tx.set(doc(collection(db, 'stockMoves')), {
+    tx.set(doc(userCollection('stockMoves', uid)), {
       productId,
       productName: product.name,
       type: options.type || 'restock',
@@ -226,7 +248,7 @@ export async function adjustStock(productId, delta, options = {}) {
       after,
       ref: options.ref || '',
       note: options.note || '',
-      userId: options.userId || '',
+      userId: uid,
       createdAt: serverTimestamp(),
     })
   })
@@ -236,18 +258,23 @@ export async function createSale(input) {
   const items = Array.isArray(input.items) ? input.items : []
   if (!items.length) throw new Error('Keranjang masih kosong.')
 
-  const saleRef = doc(collection(db, 'sales'))
-  const counterRef = doc(db, 'counters', 'sales')
   const cashier = input.cashier || {}
+  const uid = resolveUid(cashier.uid)
+  const saleRef = doc(userCollection('sales', uid))
+  const counterRef = userDoc('counters', 'sales', uid)
+  const settingsRef = userDoc('settings', 'store', uid)
+  const publicReceiptRef = doc(db, 'receipts', saleRef.id)
   let created = null
 
   await runTransaction(db, async (tx) => {
     const counterSnap = await tx.get(counterRef)
+    const settingsSnap = await tx.get(settingsRef)
+    const storeSettings = settingsSnap.exists() ? settingsSnap.data() : {}
     const seq = (counterSnap.exists() ? Number(counterSnap.data().seq) || 0 : 0) + 1
 
     const entries = []
     for (const line of items) {
-      const productRef = doc(db, 'products', String(line.productId))
+      const productRef = userDoc('products', String(line.productId), uid)
       const snapshot = await tx.get(productRef)
       if (!snapshot.exists()) throw new Error('Ada produk yang sudah tidak tersedia.')
       entries.push({ productRef, snapshot, qty: Number(line.qty) })
@@ -264,7 +291,6 @@ export async function createSale(input) {
         throw new Error(`Stok ${product.name} tersisa ${product.stock}.`)
       }
 
-      // Tiering harga eceran vs grosir: jika grosir (>=20 pcs) Rp 45.000, eceran Rp 50.000 (atau harga produk)
       const basePrice = Number(product.price) || 50000
       const wholesalePrice = Number(product.wholesalePrice) || (basePrice >= 50000 ? 45000 : basePrice)
       const effectivePrice = isGrosir ? wholesalePrice : basePrice
@@ -294,8 +320,7 @@ export async function createSale(input) {
     const totalCost = saleItems.reduce((sum, item) => sum + (Number(item.cost) || 0) * item.qty, 0)
     const isRumah = method === 'rumah'
     const rumahPricing = input.rumahPricing || 'free'
-    
-    // Perhitungan total: jika ambil rumah dan free => 0, jika modal => totalCost, selain itu normal
+
     const total = isRumah
       ? rumahPricing === 'free'
         ? 0
@@ -322,7 +347,6 @@ export async function createSale(input) {
     const salesPersonName = String(input.salesPersonName || '')
     const totalQty = saleItems.reduce((sum, item) => sum + item.qty, 0)
 
-    // Perhitungan Fee Magati otomatis: eceran 5.000/pcs, grosir (>=20) 2.000/pcs
     const magatiRate = isRumah
       ? 0
       : isGrosir
@@ -330,7 +354,6 @@ export async function createSale(input) {
         : Number(input.magatiFeeRetail ?? 5000)
     const magatiFee = totalQty * magatiRate
 
-    // Perhitungan Fee Sales otomatis: eceran 5.000/pcs, grosir (>=20) 3.000/pcs
     const salesRate = isRumah
       ? 0
       : isGrosir
@@ -338,7 +361,6 @@ export async function createSale(input) {
         : Number(input.salesFeeRetail ?? input.salesFeePerPcs ?? 5000)
     const salesFee = totalQty * salesRate
 
-    // Uang Modal: jika Tunai diterima admin -> modal terisi. Jika Transfer -> modal tidak masuk (0) karena langsung ke owner
     const isTunai = method === 'cash'
     const isTransfer = method === 'transfer'
     const uangModal = isTunai ? totalCost : 0
@@ -365,7 +387,7 @@ export async function createSale(input) {
       rumahPricing: isRumah ? rumahPricing : null,
       customerName,
       note: String(input.note || (isRumah ? 'Ambilan Rumah / Owner' : '')).trim(),
-      cashierId: cashier.uid || '',
+      cashierId: uid,
       cashierName: cashier.name || 'Kasir',
       salesPersonId,
       salesPersonName,
@@ -381,11 +403,21 @@ export async function createSale(input) {
 
     tx.set(counterRef, { seq }, { merge: true })
     tx.set(saleRef, payload)
+    tx.set(publicReceiptRef, {
+      ...payload,
+      ownerUid: uid,
+      storeSnapshot: {
+        storeName: storeSettings.storeName || DEFAULT_SETTINGS.storeName,
+        tagline: storeSettings.tagline || '',
+        address: storeSettings.address || '',
+        phone: storeSettings.phone || '',
+        logo: storeSettings.logo || DEFAULT_SETTINGS.logo,
+        receiptFooter: storeSettings.receiptFooter || DEFAULT_SETTINGS.receiptFooter,
+      },
+    })
 
-    // Auto-create financeRecord agar transaksi masuk ke Buku Kas & Keuangan
-    const financeRef = doc(collection(db, 'financeRecords'))
+    const financeRef = doc(userCollection('financeRecords', uid))
     const keterangan = salesPersonName || input.defaultSalesName || cashier.name || 'Kasir'
-    // Untuk transaksi rumah, omzet dicatat = modal (totalCost)
     const recordOmzet = isRumah ? totalCost : total
     tx.set(financeRef, {
       sourceType: isRumah ? 'rumah' : 'sale',
@@ -403,7 +435,7 @@ export async function createSale(input) {
       omzet: recordOmzet,
       magatiFee,
       salesFee,
-      uangModal, // Hanya terisi jika Tunai (diterima kasir), 0 jika Transfer (langsung ke owner)
+      uangModal,
       tfSaldo: 0,
       cashOut: 0,
       customerNote: displayCustomerNote,
@@ -418,7 +450,7 @@ export async function createSale(input) {
       const before = Number(product.stock) || 0
       const after = before - item.qty
       tx.update(productRef, { stock: after, updatedAt: serverTimestamp() })
-      tx.set(doc(collection(db, 'stockMoves')), {
+      tx.set(doc(userCollection('stockMoves', uid)), {
         productId: item.productId,
         productName: item.name,
         type: isRumah ? 'rumah' : 'sale',
@@ -427,7 +459,7 @@ export async function createSale(input) {
         after,
         ref: invoiceNo,
         note: isRumah ? 'Ambilan Rumah' : '',
-        userId: cashier.uid || '',
+        userId: uid,
         createdAt: serverTimestamp(),
       })
     })
@@ -439,7 +471,10 @@ export async function createSale(input) {
 }
 
 export async function voidSale(saleId, options = {}) {
-  const saleRef = doc(db, 'sales', saleId)
+  const uid = resolveUid(options.userId)
+  const saleRef = userDoc('sales', saleId, uid)
+  const publicReceiptRef = doc(db, 'receipts', saleId)
+
   await runTransaction(db, async (tx) => {
     const saleSnap = await tx.get(saleRef)
     if (!saleSnap.exists()) throw new Error('Transaksi tidak ditemukan.')
@@ -448,23 +483,26 @@ export async function voidSale(saleId, options = {}) {
 
     const restores = []
     for (const item of sale.items || []) {
-      const productRef = doc(db, 'products', String(item.productId))
+      const productRef = userDoc('products', String(item.productId), uid)
       const snapshot = await tx.get(productRef)
       if (snapshot.exists()) restores.push({ productRef, snapshot, item })
     }
 
-    tx.update(saleRef, {
+    const voidPatch = {
       status: 'void',
       voidedAt: serverTimestamp(),
       voidReason: String(options.reason || '').trim(),
-    })
+    }
+
+    tx.update(saleRef, voidPatch)
+    tx.set(publicReceiptRef, voidPatch, { merge: true })
 
     restores.forEach(({ productRef, snapshot, item }) => {
       const before = Number(snapshot.data().stock) || 0
       const qty = Number(item.qty) || 0
       const after = before + qty
       tx.update(productRef, { stock: after, updatedAt: serverTimestamp() })
-      tx.set(doc(collection(db, 'stockMoves')), {
+      tx.set(doc(userCollection('stockMoves', uid)), {
         productId: item.productId,
         productName: item.name,
         type: 'void',
@@ -473,7 +511,7 @@ export async function voidSale(saleId, options = {}) {
         after,
         ref: sale.invoiceNo || '',
         note: options.reason || '',
-        userId: options.userId || '',
+        userId: uid,
         createdAt: serverTimestamp(),
       })
     })
@@ -481,11 +519,38 @@ export async function voidSale(saleId, options = {}) {
 }
 
 export async function getSale(saleId) {
-  if (!db) return null
-  const snapshot = await getDoc(doc(db, 'sales', saleId))
+  if (!db || !saleId) return null
+  const publicSnap = await getDoc(doc(db, 'receipts', saleId))
+  if (publicSnap.exists()) return { id: publicSnap.id, ...publicSnap.data() }
+  const uid = auth?.currentUser?.uid
+  if (!uid) return null
+  const snapshot = await getDoc(userDoc('sales', saleId, uid))
   return snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null
 }
 
 export async function saveSettings(next) {
-  await setDoc(doc(db, 'settings', 'store'), { ...next, updatedAt: serverTimestamp() }, { merge: true })
+  await setDoc(userDoc('settings', 'store'), { ...next, updatedAt: serverTimestamp() }, { merge: true })
 }
+
+export async function clearAllData() {
+  const uid = resolveUid()
+  const subcollections = ['products', 'sales', 'financeRecords', 'salesPersons', 'stockMoves']
+  const allRefs = []
+
+  for (const colName of subcollections) {
+    const snap = await getDocs(userCollection(colName, uid))
+    snap.docs.forEach((d) => allRefs.push(d.ref))
+  }
+
+  for (let i = 0; i < allRefs.length; i += 400) {
+    const batch = writeBatch(db)
+    allRefs.slice(i, i + 400).forEach((ref) => batch.delete(ref))
+    await batch.commit()
+  }
+
+  await setDoc(userDoc('counters', 'sales', uid), { seq: 0 }, { merge: true })
+  await setDoc(
+    userDoc('settings', 'store', uid),
+    { initialCash: 0, initialStockPcs: 0, updatedAt: serverTimestamp() },
+    { merge: true },
+ 

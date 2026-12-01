@@ -70,10 +70,10 @@ export async function exportFinanceTemplateExcel({
   productTitle = '',
 }) {
   const storeName = settings?.storeName || 'E-Cash'
-  const titleProduct = productTitle || settings?.reportProductTitle || 'SUSU KAMBING GIARVA'
-  const reportPeriod = period || settings?.reportPeriod || 'BULAN JULI 2025'
-  const initialCash = Number(settings?.initialCash) || 626000
-  const initialStockPcs = Number(settings?.initialStockPcs) || 133
+  const titleProduct = productTitle || settings?.reportProductTitle || storeName || 'LAPORAN KEUANGAN'
+  const reportPeriod = period || settings?.reportPeriod || formatDate(new Date(), 'MMMM yyyy').toUpperCase()
+  const initialCash = Number(settings?.initialCash ?? 0)
+  const initialStockPcs = Number(settings?.initialStockPcs ?? 0)
 
   const workbook = new ExcelJS.Workbook()
   workbook.creator = 'E-Cash'
@@ -264,7 +264,7 @@ export async function exportFinanceTemplateExcel({
 
     row.getCell(1).value = idx + 1
     row.getCell(2).value = dateStr || '-'
-    row.getCell(3).value = rec.keterangan || (settings?.defaultSalesName || 'Pak bambang')
+    row.getCell(3).value = rec.keterangan || settings?.defaultSalesName || 'Kasir'
     row.getCell(4).value = inD > 0 ? inD : ''
     row.getCell(5).value = outD > 0 ? outD : ''
     row.getCell(6).value = currentStock
