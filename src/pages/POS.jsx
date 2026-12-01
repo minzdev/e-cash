@@ -15,7 +15,7 @@ import {
 import { toast } from 'sonner'
 import { useAuth } from '../context/AuthContext'
 import { useStore } from '../context/StoreContext'
-import { formatRupiah } from '../lib/format'
+import { formatRupiah, formatThousandInput, stripNonDigits } from '../lib/format'
 import { cn } from '../lib/cn'
 import { Badge, Button, Card, EmptyState, PageHeading, Skeleton } from '../components/ui'
 import { Modal } from '../components/ui'
@@ -244,20 +244,20 @@ function CartPanel({
           <input
             type="text"
             inputMode="numeric"
-            value={discount}
-            onChange={(event) => setDiscount(event.target.value.replace(/\D/g, ''))}
+            value={formatThousandInput(discount)}
+            onChange={(event) => setDiscount(stripNonDigits(event.target.value))}
             placeholder="Diskon (Rp)"
-            className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/10"
+            className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold tabular-nums text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/10"
           />
         </div>
         <div className="grid grid-cols-2 gap-2">
           <input
             type="text"
             inputMode="numeric"
-            value={shipping}
-            onChange={(event) => setShipping(event.target.value.replace(/\D/g, ''))}
+            value={formatThousandInput(shipping)}
+            onChange={(event) => setShipping(stripNonDigits(event.target.value))}
             placeholder="Ongkir (Rp)"
-            className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/10"
+            className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold tabular-nums text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/10"
           />
           <input
             type="text"

@@ -34,6 +34,7 @@ import {
   Input,
   Modal,
   PageHeading,
+  RupiahInput,
   Select,
 } from '../components/ui'
 
@@ -218,7 +219,7 @@ export default function Finance() {
         type: recordForm.type,
         inDus: Number(recordForm.inDus) || 0,
         outDus: Number(recordForm.outDus) || 0,
-        outBnsDus: Number(recordForm.outBnsDus) || 0,
+        outBnsDus: 0,
         omzet: Number(recordForm.omzet) || 0,
         magatiFee: Number(recordForm.magatiFee) || 0,
         salesFee: Number(recordForm.salesFee) || 0,
@@ -293,7 +294,6 @@ export default function Finance() {
 
     let sumInDus = 0
     let sumOutDus = 0
-    let sumOutBns = 0
     let sumOmzet = 0
     let sumMagati = 0
     let sumSalesFee = 0
@@ -304,7 +304,6 @@ export default function Finance() {
     const rows = sortedRecords.map((rec, index) => {
       const inD = Number(rec.inDus) || 0
       const outD = Number(rec.outDus) || 0
-      const outB = Number(rec.outBnsDus) || 0
       const isRumah = rec.type === 'rumah' || rec.sourceType === 'rumah' || rec.customerNote?.toLowerCase() === 'rumah' || rec.customerNote?.toLowerCase().includes('rumah')
       
       // Jika transaksi rumah, nilai omzet yang dicatat dan ditampilkan adalah modal (cost), atau rec.omzet jika sudah terisi modal
@@ -319,7 +318,7 @@ export default function Finance() {
       const tf = Number(rec.tfSaldo) || 0
       const outK = Number(rec.cashOut) || 0
 
-      currentStock = currentStock + inD - outD - outB
+      currentStock = currentStock + inD - outD
 
       // Akumulasi kas sesuai template buku kas (berdasarkan pendapatan fee magati & tf saldo atau omzet)
       // Transaksi rumah gratis tidak menambah kas (omzet hanya catatan modal)
@@ -333,7 +332,6 @@ export default function Finance() {
 
       sumInDus += inD
       sumOutDus += outD
-      sumOutBns += outB
       sumOmzet += omz
       sumMagati += mag
       sumSalesFee += sFee
@@ -355,7 +353,6 @@ export default function Finance() {
       totals: {
         inDus: sumInDus,
         outDus: sumOutDus,
-        outBns: sumOutBns,
         omzet: sumOmzet,
         magati: sumMagati,
         salesFee: sumSalesFee,
@@ -427,77 +424,87 @@ export default function Finance() {
       />
 
       {/* Kartu Ringkasan Indikator Keuangan Sesuai Template User */}
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {/* Saldo Kas */}
-        <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-500/10 to-teal-500/5 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-emerald-800">
-            <span className="text-xs font-bold uppercase tracking-wider">Saldo Kas Realtime</span>
-            <Wallet size={18} className="text-emerald-600" />
+        <div className="flex flex-col justify-between rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-500/10 to-teal-500/5 p-3.5 shadow-sm">
+          <div className="flex items-center justify-between gap-2 text-emerald-800">
+            <span className="text-[11px] font-bold uppercase tracking-wide leading-tight">Saldo Kas Realtime</span>
+            <Wallet size={16} className="shrink-0 text-emerald-600" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">{formatRupiah(endingCash)}</p>
-          <div className="mt-2 flex items-center justify-between border-t border-emerald-200/60 pt-2 text-[11px] text-slate-600">
-            <span>Saldo Awal Kas:</span>
-            <span className="font-bold text-slate-800">{formatRupiah(settings?.initialCash ?? 626000)}</span>
+          <p className="mt-2 whitespace-nowrap text-lg font-extrabold tracking-tight tabular-nums text-slate-900 2xl:text-xl">
+            {formatRupiah(endingCash)}
+          </p>
+          <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-emerald-200/60 pt-2 text-[11px] text-slate-600">
+            <span className="truncate">Saldo Awal</span>
+            <span className="whitespace-nowrap font-bold text-slate-800">{formatRupiah(settings?.initialCash ?? 626000)}</span>
           </div>
         </div>
 
         {/* Saldo Fisik Barang */}
-        <div className="rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-500/10 to-indigo-500/5 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-sky-800">
-            <span className="text-xs font-bold uppercase tracking-wider">Saldo Stok (Pcs)</span>
-            <Boxes size={18} className="text-sky-600" />
+        <div className="flex flex-col justify-between rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-500/10 to-indigo-500/5 p-3.5 shadow-sm">
+          <div className="flex items-center justify-between gap-2 text-sky-800">
+            <span className="text-[11px] font-bold uppercase tracking-wide leading-tight">Saldo Stok (Pcs)</span>
+            <Boxes size={16} className="shrink-0 text-sky-600" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">{endingStock} Pcs</p>
-          <div className="mt-2 flex items-center justify-between border-t border-sky-200/60 pt-2 text-[11px] text-slate-600">
-            <span>Saldo Awal Stok:</span>
-            <span className="font-bold text-slate-800">{settings?.initialStockPcs ?? 133} Pcs</span>
+          <p className="mt-2 whitespace-nowrap text-lg font-extrabold tracking-tight tabular-nums text-slate-900 2xl:text-xl">
+            {formatNumber(endingStock)} Pcs
+          </p>
+          <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-sky-200/60 pt-2 text-[11px] text-slate-600">
+            <span className="truncate">Saldo Awal</span>
+            <span className="whitespace-nowrap font-bold text-slate-800">{formatNumber(settings?.initialStockPcs ?? 133)} Pcs</span>
           </div>
         </div>
 
         {/* Pendapatan Fee Magati */}
-        <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-500/10 to-orange-500/5 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-amber-800">
-            <span className="text-xs font-bold uppercase tracking-wider">Pendapatan Magati</span>
-            <TrendingUp size={18} className="text-amber-600" />
+        <div className="flex flex-col justify-between rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-500/10 to-orange-500/5 p-3.5 shadow-sm">
+          <div className="flex items-center justify-between gap-2 text-amber-800">
+            <span className="text-[11px] font-bold uppercase tracking-wide leading-tight">Pendapatan Magati</span>
+            <TrendingUp size={16} className="shrink-0 text-amber-600" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">{formatRupiah(totals.magati)}</p>
-          <div className="mt-2 flex items-center justify-between border-t border-amber-200/60 pt-2 text-[11px] text-slate-600">
-            <span>Tarif: {formatRupiah(settings?.magatiFeePerPcs ?? 2000)} / pcs</span>
-            <span className="font-bold text-amber-700">{totals.outDus} pcs keluar</span>
+          <p className="mt-2 whitespace-nowrap text-lg font-extrabold tracking-tight tabular-nums text-slate-900 2xl:text-xl">
+            {formatRupiah(totals.magati)}
+          </p>
+          <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-amber-200/60 pt-2 text-[11px] text-slate-600">
+            <span className="truncate">Tarif {formatRupiah(settings?.magatiFeePerPcs ?? 2000)}</span>
+            <span className="whitespace-nowrap font-bold text-amber-700">{totals.outDus} pcs keluar</span>
           </div>
         </div>
 
         {/* Total Kas Keluar / Operasional */}
-        <div className="rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-500/10 to-red-500/5 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-rose-800">
-            <span className="text-xs font-bold uppercase tracking-wider">Total Kas Keluar</span>
-            <TrendingDown size={18} className="text-rose-600" />
+        <div className="flex flex-col justify-between rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-500/10 to-red-500/5 p-3.5 shadow-sm">
+          <div className="flex items-center justify-between gap-2 text-rose-800">
+            <span className="text-[11px] font-bold uppercase tracking-wide leading-tight">Total Kas Keluar</span>
+            <TrendingDown size={16} className="shrink-0 text-rose-600" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-rose-700">{formatRupiah(totals.cashOut)}</p>
-          <div className="mt-2 flex items-center justify-between border-t border-rose-200/60 pt-2 text-[11px] text-slate-600">
-            <span>Operasional & Lain-lain</span>
-            <span className="font-bold text-rose-600">Pengurangan Kas</span>
+          <p className="mt-2 whitespace-nowrap text-lg font-extrabold tracking-tight tabular-nums text-rose-700 2xl:text-xl">
+            {formatRupiah(totals.cashOut)}
+          </p>
+          <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-rose-200/60 pt-2 text-[11px] text-slate-600">
+            <span className="truncate">Operasional</span>
+            <span className="whitespace-nowrap font-bold text-rose-600">Kas Keluar</span>
           </div>
         </div>
 
         {/* Total Omzet Penjualan */}
-        <div className="rounded-2xl border border-purple-200 bg-gradient-to-br from-purple-500/10 to-pink-500/5 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-purple-800">
-            <span className="text-xs font-bold uppercase tracking-wider">Total Omzet Penjualan</span>
-            <Banknote size={18} className="text-purple-600" />
+        <div className="flex flex-col justify-between rounded-2xl border border-purple-200 bg-gradient-to-br from-purple-500/10 to-pink-500/5 p-3.5 shadow-sm">
+          <div className="flex items-center justify-between gap-2 text-purple-800">
+            <span className="text-[11px] font-bold uppercase tracking-wide leading-tight">Total Omzet</span>
+            <Banknote size={16} className="shrink-0 text-purple-600" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">{formatRupiah(totals.omzet)}</p>
-          <div className="mt-2 flex items-center justify-between border-t border-purple-200/60 pt-2 text-[11px] text-slate-600">
-            <span>{tableRows.length} entri mutasi</span>
-            <span className="font-bold text-purple-700">Realtime</span>
+          <p className="mt-2 whitespace-nowrap text-lg font-extrabold tracking-tight tabular-nums text-slate-900 2xl:text-xl">
+            {formatRupiah(totals.omzet)}
+          </p>
+          <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-purple-200/60 pt-2 text-[11px] text-slate-600">
+            <span className="truncate">{tableRows.length} mutasi</span>
+            <span className="whitespace-nowrap font-bold text-purple-700">Realtime</span>
           </div>
         </div>
       </div>
 
       {/* Filter & Pencarian Baris */}
       <Card className="p-3">
-        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative flex-1">
+        <div className="flex flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between">
+          <div className="relative flex-1 min-w-0">
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
@@ -507,7 +514,7 @@ export default function Finance() {
               className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-500/10"
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap shrink-0">
             <MonthYearFilter
               selectedMonth={selectedMonth}
               onMonthChange={setSelectedMonth}
@@ -518,7 +525,8 @@ export default function Finance() {
             <Select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
-              className="h-10 w-48 sm:w-52"
+              wrapperClassName="w-full sm:w-52"
+              className="h-10"
               aria-label="Filter Tipe Transaksi"
             >
               <option value="all">Semua Transaksi</option>
@@ -537,7 +545,7 @@ export default function Finance() {
       {/* Tabel Mutasi Keuangan Lengkap Sesuai Template Gambar */}
       <Card className="overflow-hidden border border-slate-200 shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1100px] border-collapse text-xs">
+          <table className="w-full min-w-[1040px] border-collapse text-xs">
             {/* Header Bertingkat dengan Background Biru Muda Sesuai Template */}
             <thead>
               <tr className="border-b border-slate-300 bg-[#D9E1F2] text-slate-900 font-bold">
@@ -546,7 +554,6 @@ export default function Finance() {
                 <th rowSpan={2} className="border border-slate-300 px-3 py-2.5 text-left min-w-[140px]">KETERANGAN</th>
                 <th className="border border-slate-300 px-2 py-1 text-center w-16">IN</th>
                 <th className="border border-slate-300 px-2 py-1 text-center w-16">Out</th>
-                <th className="border border-slate-300 px-2 py-1 text-center w-20">Out</th>
                 <th className="border border-slate-300 px-2 py-1 text-center w-20">Saldo</th>
                 <th colSpan={5} className="border border-slate-300 px-2 py-1 text-center">Transaksi</th>
                 <th rowSpan={2} className="border border-slate-300 px-3 py-2.5 text-right w-28">SALDO</th>
@@ -556,7 +563,6 @@ export default function Finance() {
               <tr className="border-b border-slate-300 bg-[#D9E1F2] text-slate-900 font-bold">
                 <th className="border border-slate-300 px-2 py-1 text-center">Dus</th>
                 <th className="border border-slate-300 px-2 py-1 text-center">Dus</th>
-                <th className="border border-slate-300 px-2 py-1 text-center">Bns Dus</th>
                 <th className="border border-slate-300 px-2 py-1 text-center">Pcs</th>
                 <th className="border border-slate-300 px-3 py-1 text-right w-28">OMZET</th>
                 <th className="border border-slate-300 px-3 py-1 text-right w-28">Pendapatan Magati</th>
@@ -572,7 +578,6 @@ export default function Finance() {
                 <td colSpan={3} className="border border-slate-300 px-3 py-2 text-center tracking-wider">
                   SALDO AWAL
                 </td>
-                <td className="border border-slate-300 px-2 py-2 text-center text-slate-400">-</td>
                 <td className="border border-slate-300 px-2 py-2 text-center text-slate-400">-</td>
                 <td className="border border-slate-300 px-2 py-2 text-center text-slate-400">-</td>
                 <td className="border border-slate-300 px-2 py-2 text-center font-extrabold text-sky-800">
@@ -644,9 +649,6 @@ export default function Finance() {
                       </td>
                       <td className="border border-slate-200 px-2 py-2 text-center font-bold text-slate-800">
                         {row.outDus > 0 ? row.outDus : ''}
-                      </td>
-                      <td className="border border-slate-200 px-2 py-2 text-center text-slate-600">
-                        {row.outBnsDus > 0 ? row.outBnsDus : ''}
                       </td>
                       <td className="border border-slate-200 px-2 py-2 text-center font-extrabold text-sky-700">
                         {row.runningStock}
@@ -736,9 +738,6 @@ export default function Finance() {
                 <td className="border border-slate-300 px-2 py-2.5 text-center font-black">
                   {totals.outDus}
                 </td>
-                <td className="border border-slate-300 px-2 py-2.5 text-center">
-                  {totals.outBns}
-                </td>
                 <td className="border border-slate-300 px-2 py-2.5 text-center text-sky-800 font-black">
                   {endingStock}
                 </td>
@@ -789,13 +788,11 @@ export default function Finance() {
       >
         <div className="space-y-3.5">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input
+            <RupiahInput
               label="Saldo Awal Kas / Uang (Rp)"
-              type="number"
-              min="0"
               value={settingsForm.initialCash}
-              onChange={(e) => setSettingsForm({ ...settingsForm, initialCash: e.target.value })}
-              hint="Contoh: 626000"
+              onValueChange={(val) => setSettingsForm({ ...settingsForm, initialCash: val })}
+              hint="Contoh: 626.000"
               required
             />
             <Input
@@ -810,22 +807,16 @@ export default function Finance() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <Input
+            <RupiahInput
               label="Harga Jual Eceran (Rp)"
-              type="number"
-              min="0"
-              step="1000"
               value={settingsForm.retailPrice}
-              onChange={(e) => setSettingsForm({ ...settingsForm, retailPrice: e.target.value })}
+              onValueChange={(val) => setSettingsForm({ ...settingsForm, retailPrice: val })}
               hint="Pembelian < 20 pcs (Rp 50.000)"
             />
-            <Input
+            <RupiahInput
               label="Harga Jual Grosir (Rp)"
-              type="number"
-              min="0"
-              step="1000"
               value={settingsForm.wholesalePrice}
-              onChange={(e) => setSettingsForm({ ...settingsForm, wholesalePrice: e.target.value })}
+              onValueChange={(val) => setSettingsForm({ ...settingsForm, wholesalePrice: val })}
               hint="Pembelian >= 20 pcs (Rp 45.000)"
             />
             <Input
@@ -842,20 +833,16 @@ export default function Finance() {
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
               <p className="text-xs font-bold text-slate-800">Fee Magati</p>
               <div className="grid grid-cols-2 gap-2">
-                <Input
+                <RupiahInput
                   label="Eceran (<20)"
-                  type="number"
-                  min="0"
                   value={settingsForm.magatiFeeRetail}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, magatiFeeRetail: e.target.value })}
+                  onValueChange={(val) => setSettingsForm({ ...settingsForm, magatiFeeRetail: val })}
                   hint="Rp 5.000"
                 />
-                <Input
+                <RupiahInput
                   label="Grosir (>=20)"
-                  type="number"
-                  min="0"
                   value={settingsForm.magatiFeeWholesale}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, magatiFeeWholesale: e.target.value })}
+                  onValueChange={(val) => setSettingsForm({ ...settingsForm, magatiFeeWholesale: val })}
                   hint="Rp 2.000"
                 />
               </div>
@@ -864,20 +851,16 @@ export default function Finance() {
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
               <p className="text-xs font-bold text-slate-800">Fee Sales / Pembawa</p>
               <div className="grid grid-cols-2 gap-2">
-                <Input
+                <RupiahInput
                   label="Eceran (<20)"
-                  type="number"
-                  min="0"
                   value={settingsForm.salesFeeRetail}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, salesFeeRetail: e.target.value })}
+                  onValueChange={(val) => setSettingsForm({ ...settingsForm, salesFeeRetail: val })}
                   hint="Rp 5.000"
                 />
-                <Input
+                <RupiahInput
                   label="Grosir (>=20)"
-                  type="number"
-                  min="0"
                   value={settingsForm.salesFeeWholesale}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, salesFeeWholesale: e.target.value })}
+                  onValueChange={(val) => setSettingsForm({ ...settingsForm, salesFeeWholesale: val })}
                   hint="Rp 3.000"
                 />
               </div>
@@ -952,7 +935,7 @@ export default function Finance() {
 
           <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
             <p className="mb-2 text-xs font-bold text-slate-800">Mutasi Fisik Barang</p>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Input
                 label="IN (Masuk Dus/Pcs)"
                 type="number"
@@ -969,66 +952,46 @@ export default function Finance() {
                 onChange={(e) => handleOutDusChange(e.target.value)}
                 hint="Jumlah item keluar / terjual"
               />
-              <Input
-                label="Out Bns (Bonus Dus/Pcs)"
-                type="number"
-                min="0"
-                value={recordForm.outBnsDus}
-                onChange={(e) => setRecordForm({ ...recordForm, outBnsDus: e.target.value })}
-                hint="Pengambilan bonus barang"
-              />
             </div>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
             <p className="mb-2 text-xs font-bold text-slate-800">Transaksi Keuangan & Kas</p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <Input
+              <RupiahInput
                 label="OMZET (Penjualan Rp)"
-                type="number"
-                min="0"
                 value={recordForm.omzet}
-                onChange={(e) => setRecordForm({ ...recordForm, omzet: e.target.value })}
+                onValueChange={(val) => setRecordForm({ ...recordForm, omzet: val })}
                 hint="Total nilai transaksi"
               />
-              <Input
+              <RupiahInput
                 label="Pendapatan Magati (Rp)"
-                type="number"
-                min="0"
                 value={recordForm.magatiFee}
-                onChange={(e) => setRecordForm({ ...recordForm, magatiFee: e.target.value })}
+                onValueChange={(val) => setRecordForm({ ...recordForm, magatiFee: val })}
                 hint="Fee Magati (otomatis terhitung)"
               />
-              <Input
+              <RupiahInput
                 label="Fee Pembawa / Sales (Rp)"
-                type="number"
-                min="0"
                 value={recordForm.salesFee}
-                onChange={(e) => setRecordForm({ ...recordForm, salesFee: e.target.value })}
+                onValueChange={(val) => setRecordForm({ ...recordForm, salesFee: val })}
                 hint="Fee untuk pembawa"
               />
-              <Input
+              <RupiahInput
                 label="Uang Modal / HPP (Rp)"
-                type="number"
-                min="0"
                 value={recordForm.uangModal}
-                onChange={(e) => setRecordForm({ ...recordForm, uangModal: e.target.value })}
+                onValueChange={(val) => setRecordForm({ ...recordForm, uangModal: val })}
                 hint="Harga pokok"
               />
-              <Input
+              <RupiahInput
                 label="TF Saldo (Kas Masuk Transfer Rp)"
-                type="number"
-                min="0"
                 value={recordForm.tfSaldo}
-                onChange={(e) => setRecordForm({ ...recordForm, tfSaldo: e.target.value })}
+                onValueChange={(val) => setRecordForm({ ...recordForm, tfSaldo: val })}
                 hint="Setoran saldo ke kas"
               />
-              <Input
+              <RupiahInput
                 label="Kas Keluar / Operasional (Rp)"
-                type="number"
-                min="0"
                 value={recordForm.cashOut}
-                onChange={(e) => setRecordForm({ ...recordForm, cashOut: e.target.value })}
+                onValueChange={(val) => setRecordForm({ ...recordForm, cashOut: val })}
                 hint="Pengurangan saldo kas"
               />
             </div>

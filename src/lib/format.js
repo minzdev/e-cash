@@ -19,6 +19,19 @@ export function formatNumber(value) {
   return (Number(value) || 0).toLocaleString('id-ID')
 }
 
+export function formatThousandInput(value) {
+  if (value === '' || value === null || value === undefined) return ''
+  const digits = String(value).replace(/\D/g, '')
+  if (!digits) return ''
+  return Number(digits).toLocaleString('id-ID')
+}
+
+export function stripNonDigits(value) {
+  const digits = String(value ?? '').replace(/\D/g, '')
+  if (!digits) return ''
+  return String(Number(digits))
+}
+
 export function formatCompact(value) {
   const number = Number(value) || 0
   if (Math.abs(number) >= 1_000_000_000) return `${(number / 1_000_000_000).toFixed(1)} M`

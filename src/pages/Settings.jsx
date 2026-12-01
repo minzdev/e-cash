@@ -26,6 +26,7 @@ import {
   CardHeader,
   Input,
   PageHeading,
+  RupiahInput,
   Textarea,
   Toggle,
 } from '../components/ui'
@@ -305,13 +306,10 @@ export default function SettingsPage() {
             />
             <div className="space-y-4 p-5">
               <div className="grid gap-3 sm:grid-cols-2">
-                <Input
+                <RupiahInput
                   label="Saldo Awal Kas / Uang (Rp)"
-                  type="number"
-                  min="0"
-                  step="1000"
                   value={form.initialCash ?? 626000}
-                  onChange={(event) => update('initialCash', event.target.value)}
+                  onValueChange={(val) => update('initialCash', val)}
                   hint="Contoh: 626.000"
                 />
                 <Input
@@ -325,22 +323,16 @@ export default function SettingsPage() {
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
-                <Input
+                <RupiahInput
                   label="Harga Jual Eceran (Rp)"
-                  type="number"
-                  min="0"
-                  step="1000"
                   value={form.retailPrice ?? 50000}
-                  onChange={(event) => update('retailPrice', event.target.value)}
+                  onValueChange={(val) => update('retailPrice', val)}
                   hint="Untuk pembelian < 20 pcs (Rp 50.000)"
                 />
-                <Input
+                <RupiahInput
                   label="Harga Jual Grosir (Rp)"
-                  type="number"
-                  min="0"
-                  step="1000"
                   value={form.wholesalePrice ?? 45000}
-                  onChange={(event) => update('wholesalePrice', event.target.value)}
+                  onValueChange={(val) => update('wholesalePrice', val)}
                   hint="Untuk pembelian >= 20 pcs (Rp 45.000)"
                 />
                 <Input
@@ -357,20 +349,16 @@ export default function SettingsPage() {
                 <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
                   <p className="text-xs font-bold text-slate-800">Komisi Fee Magati</p>
                   <div className="grid gap-2 sm:grid-cols-2">
-                    <Input
+                    <RupiahInput
                       label="Fee Eceran / Pcs (Rp)"
-                      type="number"
-                      min="0"
                       value={form.magatiFeeRetail ?? 5000}
-                      onChange={(event) => update('magatiFeeRetail', event.target.value)}
+                      onValueChange={(val) => update('magatiFeeRetail', val)}
                       hint="Default Rp 5.000 (<20 pcs)"
                     />
-                    <Input
+                    <RupiahInput
                       label="Fee Grosir / Pcs (Rp)"
-                      type="number"
-                      min="0"
                       value={form.magatiFeeWholesale ?? 2000}
-                      onChange={(event) => update('magatiFeeWholesale', event.target.value)}
+                      onValueChange={(val) => update('magatiFeeWholesale', val)}
                       hint="Default Rp 2.000 (>=20 pcs)"
                     />
                   </div>
@@ -379,20 +367,16 @@ export default function SettingsPage() {
                 <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
                   <p className="text-xs font-bold text-slate-800">Komisi Fee Sales / Pembawa</p>
                   <div className="grid gap-2 sm:grid-cols-2">
-                    <Input
+                    <RupiahInput
                       label="Fee Eceran / Pcs (Rp)"
-                      type="number"
-                      min="0"
                       value={form.salesFeeRetail ?? 5000}
-                      onChange={(event) => update('salesFeeRetail', event.target.value)}
+                      onValueChange={(val) => update('salesFeeRetail', val)}
                       hint="Default Rp 5.000 (<20 pcs)"
                     />
-                    <Input
+                    <RupiahInput
                       label="Fee Grosir / Pcs (Rp)"
-                      type="number"
-                      min="0"
                       value={form.salesFeeWholesale ?? 3000}
-                      onChange={(event) => update('salesFeeWholesale', event.target.value)}
+                      onValueChange={(val) => update('salesFeeWholesale', val)}
                       hint="Default Rp 3.000 (>=20 pcs)"
                     />
                   </div>

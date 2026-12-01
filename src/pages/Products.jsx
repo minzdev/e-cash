@@ -28,6 +28,7 @@ import {
   Input,
   Modal,
   PageHeading,
+  RupiahInput,
   Select,
   Skeleton,
   Toggle,
@@ -184,22 +185,18 @@ function ProductForm({ open, onClose, product, onSaved }) {
             onChange={(event) => update('unit', event.target.value)}
             placeholder="Cup, Pcs, Porsi"
           />
-          <Input
+          <RupiahInput
             label="Harga jual (Rp)"
-            type="number"
-            min="0"
             value={form.price}
-            onChange={(event) => update('price', event.target.value)}
+            onValueChange={(val) => update('price', val)}
             placeholder="0"
             error={errors.price}
             required
           />
-          <Input
+          <RupiahInput
             label="Harga modal (Rp)"
-            type="number"
-            min="0"
             value={form.cost}
-            onChange={(event) => update('cost', event.target.value)}
+            onValueChange={(val) => update('cost', val)}
             placeholder="0"
             hint="Dipakai untuk perhitungan laba."
             error={errors.cost}

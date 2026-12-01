@@ -15,7 +15,7 @@ import { api } from '../lib/api'
 import { formatRupiah } from '../lib/format'
 import { buildReceiptText, whatsappLink } from '../lib/receipt'
 import { cn } from '../lib/cn'
-import { Button, Modal } from './ui'
+import { Button, Modal, RupiahInput } from './ui'
 import ReceiptView from './ReceiptView'
 
 const METHODS = [
@@ -397,25 +397,16 @@ export default function PaymentDialog({
             </div>
           ) : method === 'cash' ? (
             <div className="space-y-2.5">
-              <label htmlFor="paid-amount" className="block text-xs font-semibold text-slate-700">
-                Uang diterima
-              </label>
-              <div className="relative">
-                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-semibold text-slate-400">
-                  Rp
-                </span>
-                <input
-                  id="paid-amount"
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  value={paidInput}
-                  onChange={(event) => setPaidInput(event.target.value)}
-                  placeholder="0"
-                  autoFocus
-                  className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-right text-lg font-extrabold text-slate-900 shadow-sm transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10"
-                />
-              </div>
+              <RupiahInput
+                id="paid-amount"
+                label="Uang diterima"
+                inputSize="lg"
+                value={paidInput}
+                onValueChange={setPaidInput}
+                placeholder="0"
+                autoFocus
+                className="text-right"
+              />
               <div className="flex flex-wrap gap-1.5">
                 {quickAmounts.map((amount, index) => (
                   <button

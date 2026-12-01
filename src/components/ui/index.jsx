@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { ArrowDownRight, ArrowUpRight, Loader2, X } from 'lucide-react'
 import { cn } from '../../lib/cn'
+import { formatThousandInput, stripNonDigits } from '../../lib/format'
 
 const buttonVariants = {
   primary:
@@ -122,7 +123,8 @@ export function Badge({ children, tone = 'slate', className, dot = false }) {
   )
 }
 
-export function Input({ label, hint, error, className, wrapperClassName, required, right, ...props }) {
+export function Input({ label, hint, helperText, error, className, wrapperClassName, required, right, ...props }) {
+  const hintText = hint || helperText
   return (
     <div className={cn('w-full', wrapperClassName)}>
       {label ? (
@@ -152,8 +154,103 @@ export function Input({ label, hint, error, className, wrapperClassName, require
       </div>
       {error ? (
         <p className="mt-1 text-[11px] font-medium text-rose-600">{error}</p>
-      ) : hint ? (
-        <p className="mt-1 text-[11px] text-slate-500">{hint}</p>
+      ) : hintText ? (
+        <p className="mt-1 text-[11px] text-slate-500">{hintText}</p>
+      ) : null}
+    </div>
+  )
+}
+
+export function RupiahInput({
+  label,
+  hint,
+  helperText,
+  error,
+  value,
+  onValueChange,
+  showPrefix = true,
+  inputSize = 'md',
+  className,
+  wrapperClassName,
+  required,
+  right,
+  placeholder = '0',
+  ...props
+}) {
+  const inputRef = useRef(null)
+  const caretDigitsRef = useRef(null)
+  const displayValue = formatThousandInput(value)
+  const hintText = hint || helperText
+
+  useLayoutEffect(() => {
+    const targetDigits = caretDigitsRef.current
+    if (targetDigits === null) return
+    caretDigitsRef.current = null
+    const el = inputRef.current
+    if (!el || document.activeElement !== el) return
+    let pos = 0
+    let seen = 0
+    while (pos < displayValue.length && seen < targetDigits) {
+      if (/\d/.test(displayValue[pos])) seen += 1
+      pos += 1
+    }
+    el.setSelectionRange(pos, pos)
+  }, [displayValue])
+
+  function handleChange(event) {
+    const el = event.target
+    const raw = el.value
+    const selStart = el.selectionStart ?? raw.length
+    const digitsBefore = raw.slice(0, selStart).replace(/\D/g, '').length
+    const normalized = stripNonDigits(raw)
+    caretDigitsRef.current = digitsBefore
+    onValueChange?.(normalized)
+  }
+
+  return (
+    <div className={cn('w-full', wrapperClassName)}>
+      {label ? (
+        <label htmlFor={props.id || props.name} className="mb-1.5 block text-xs font-semibold text-slate-700">
+          {label}
+          {required ? <span className="ml-0.5 text-rose-500">*</span> : null}
+        </label>
+      ) : null}
+      <div className="relative">
+        {showPrefix ? (
+          <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-xs font-semibold text-slate-400">
+            Rp
+          </span>
+        ) : null}
+        <input
+          ref={inputRef}
+          id={props.id || props.name}
+          type="text"
+          inputMode="numeric"
+          value={displayValue}
+          onChange={handleChange}
+          placeholder={placeholder}
+          className={cn(
+            'w-full rounded-xl border bg-white tabular-nums text-slate-900 shadow-sm transition',
+            inputSize === 'lg' ? 'h-12 text-lg font-extrabold' : 'h-10 text-sm font-semibold',
+            showPrefix ? 'pl-9 pr-3.5' : 'px-3.5',
+            'placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-4',
+            error
+              ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-500/10'
+              : 'border-slate-200 focus:border-brand-500 focus:ring-brand-500/10',
+            'disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500',
+            right ? 'pr-11' : '',
+            className,
+          )}
+          {...props}
+        />
+        {right ? (
+          <div className="absolute inset-y-0 right-1.5 flex items-center">{right}</div>
+        ) : null}
+      </div>
+      {error ? (
+        <p className="mt-1 text-[11px] font-medium text-rose-600">{error}</p>
+      ) : hintText ? (
+        <p className="mt-1 text-[11px] text-slate-500">{hintText}</p>
       ) : null}
     </div>
   )
@@ -379,7 +476,7 @@ export function StatCard({ label, value, icon: Icon, hint, trend, tone = 'brand'
       {loading ? (
         <Skeleton className="mt-2.5 h-7 w-28" />
       ) : (
-        <p className="mt-1.5 text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl xl:text-2xl" title={String(value)}>
+        <p className="mt-1.5 whitespace-nowrap text-base font-extrabold tracking-tight tabular-nums text-slate-900 sm:text-lg xl:text-xl 2xl:text-2xl" title={String(value)}>
           {value}
         </p>
       )}

@@ -26,6 +26,7 @@ import {
   Input,
   Modal,
   PageHeading,
+  RupiahInput,
   Skeleton,
   Toggle,
 } from '../components/ui'
@@ -510,25 +511,19 @@ export default function SalesPersons() {
           />
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input
+            <RupiahInput
               label="Fee Eceran per Pcs (Rp)"
-              type="number"
-              min="0"
-              step="500"
-              placeholder="5000"
+              placeholder="5.000"
               helperText="Komisi untuk penjualan eceran (< 20 pcs). Default Rp 5.000"
               value={form.feeRetail}
-              onChange={(e) => setForm((prev) => ({ ...prev, feeRetail: e.target.value }))}
+              onValueChange={(val) => setForm((prev) => ({ ...prev, feeRetail: val }))}
             />
-            <Input
+            <RupiahInput
               label="Fee Grosir per Pcs (Rp)"
-              type="number"
-              min="0"
-              step="500"
-              placeholder="3000"
+              placeholder="3.000"
               helperText="Komisi untuk penjualan grosir (≥ 20 pcs). Default Rp 3.000"
               value={form.feeWholesale}
-              onChange={(e) => setForm((prev) => ({ ...prev, feeWholesale: e.target.value }))}
+              onValueChange={(val) => setForm((prev) => ({ ...prev, feeWholesale: val }))}
             />
           </div>
 
