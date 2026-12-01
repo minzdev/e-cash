@@ -36,7 +36,7 @@ const LOGO_OPTIONS = ['☕', '🍰', '🍔', '🏪', '🛒', '🧾', '🍜', '�
 
 export default function SettingsPage() {
   const { settings, products } = useStore()
-  const { user, logout, isDemo } = useAuth()
+  const { user, logout } = useAuth()
   const [form, setForm] = useState({ ...DEFAULT_SETTINGS })
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -432,9 +432,7 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Metode login</span>
-                  <span className="font-semibold text-slate-700">
-                    {isDemo ? 'Demo lokal' : 'Firebase Auth'}
-                  </span>
+                  <span className="font-semibold text-slate-700">Firebase Auth</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Peran</span>

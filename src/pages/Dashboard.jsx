@@ -15,7 +15,6 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react'
-import { toast } from 'sonner'
 import {
   Area,
   AreaChart,
@@ -30,7 +29,6 @@ import {
 } from 'recharts'
 import { useAuth } from '../context/AuthContext'
 import { useStore } from '../context/StoreContext'
-import { api } from '../lib/api'
 import {
   buildKpi,
   dailySeries,
@@ -99,7 +97,6 @@ export default function Dashboard() {
   const [now] = useState(() => new Date())
   const [range, setRange] = useState(7)
   const [selectedSale, setSelectedSale] = useState(null)
-  const [seeding, setSeeding] = useState(false)
 
   // Filter rentang Bulan dan Tahun
   const [selectedMonth, setSelectedMonth] = useState('all')
@@ -174,20 +171,6 @@ export default function Dashboard() {
   const firstName = user?.name?.split(' ')[0] || 'Kasir'
   const chartLoading = loadingSales
 
-  async function handleSeed() {
-    setSeeding(true)
-    try {
-      const count = await api.seedProducts()
-      toast.success(
-        count ? `${count} produk contoh berhasil ditambahkan` : 'Produk sudah tersedia',
-      )
-    } catch (error) {
-      toast.error(error.message || 'Gagal menambahkan produk contoh')
-    } finally {
-      setSeeding(false)
-    }
-  }
-
   return (
     <div className="space-y-4 sm:space-y-5">
       <PageHeading
@@ -225,13 +208,10 @@ export default function Dashboard() {
             <div className="flex-1">
               <p className="text-sm font-bold text-slate-900">Toko Anda masih kosong</p>
               <p className="mt-0.5 text-xs text-slate-500">
-                Muat 20 produk contoh untuk mencoba alur kasir, stok, dan laporan dalam sekali klik.
+                Tambahkan produk pertama Anda untuk mulai mencatat penjualan di kasir dan laporan stok.
               </p>
             </div>
             <div className="flex gap-2">
-              <Button variant="secondary" size="md" onClick={handleSeed} loading={seeding}>
-                Muat produk contoh
-              </Button>
               <Button as={Link} to="/produk" size="md" icon={Plus}>
                 Tambah produk
               </Button>

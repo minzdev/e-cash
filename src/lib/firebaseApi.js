@@ -4,7 +4,6 @@ import {
   deleteDoc,
   doc,
   getDoc,
-  getDocs,
   limit,
   onSnapshot,
   orderBy,
@@ -13,10 +12,9 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-  writeBatch,
 } from 'firebase/firestore'
 import { db } from './firebase'
-import { buildSampleProducts, DEFAULT_SETTINGS } from './constants'
+import { DEFAULT_SETTINGS } from './constants'
 import { dateKey, toDate } from './format'
 
 const SALES_LIMIT = 1000
@@ -34,6 +32,10 @@ function sortSales(list) {
 }
 
 export function subscribeProducts(callback) {
+  if (!db) {
+    callback([])
+    return () => {}
+  }
   const q = query(collection(db, 'products'), orderBy('name', 'asc'))
   return onSnapshot(
     q,
@@ -46,6 +48,10 @@ export function subscribeProducts(callback) {
 }
 
 export function subscribeSales(callback) {
+  if (!db) {
+    callback([])
+    return () => {}
+  }
   const q = query(collection(db, 'sales'), orderBy('createdAt', 'desc'), limit(SALES_LIMIT))
   return onSnapshot(
     q,
@@ -58,6 +64,10 @@ export function subscribeSales(callback) {
 }
 
 export function subscribeSettings(callback) {
+  if (!db) {
+    callback(DEFAULT_SETTINGS)
+    return () => {}
+  }
   return onSnapshot(
     doc(db, 'settings', 'store'),
     (snapshot) => callback({ ...DEFAULT_SETTINGS, ...(snapshot.exists() ? snapshot.data() : {}) }),
@@ -69,6 +79,10 @@ export function subscribeSettings(callback) {
 }
 
 export function subscribeFinanceRecords(callback) {
+  if (!db) {
+    callback([])
+    return () => {}
+  }
   const q = query(collection(db, 'financeRecords'), orderBy('createdAt', 'desc'), limit(SALES_LIMIT))
   return onSnapshot(
     q,
@@ -89,6 +103,10 @@ export function subscribeFinanceRecords(callback) {
 
 // ── Sales Persons (Daftar Sales / Pembawa) ───────────────────────────────────
 export function subscribeSalesPersons(callback) {
+  if (!db) {
+    callback([])
+    return () => {}
+  }
   const q = query(collection(db, 'salesPersons'), orderBy('name', 'asc'))
   return onSnapshot(
     q,
@@ -463,30 +481,11 @@ export async function voidSale(saleId, options = {}) {
 }
 
 export async function getSale(saleId) {
+  if (!db) return null
   const snapshot = await getDoc(doc(db, 'sales', saleId))
   return snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null
 }
 
 export async function saveSettings(next) {
   await setDoc(doc(db, 'settings', 'store'), { ...next, updatedAt: serverTimestamp() }, { merge: true })
-}
-
-export async function seedProducts() {
-  const existing = await getDocs(query(collection(db, 'products'), limit(1)))
-  if (!existing.empty) return 0
-  const batch = writeBatch(db)
-  for (const sample of buildSampleProducts()) {
-    const { id, createdAt, updatedAt, ...data } = sample
-    batch.set(doc(collection(db, 'products')), {
-      ...data,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    })
-  }
-  await batch.commit()
-  return buildSampleProducts().length
-}
-
-export async function resetDemoData() {
-  return false
 }

@@ -67,7 +67,7 @@ const MOBILE_NAV = [
 ]
 
 function Sidebar({ open, onClose }) {
-  const { user, logout, isDemo } = useAuth()
+  const { user, logout, isFirebaseConfigured } = useAuth()
   const { settings } = useStore()
 
   return (
@@ -155,13 +155,13 @@ function Sidebar({ open, onClose }) {
             <span
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-bold ring-1 ring-inset',
-                isDemo
-                  ? 'bg-amber-400/10 text-amber-300 ring-amber-400/20'
-                  : 'bg-brand-400/10 text-brand-300 ring-brand-400/20',
+                isFirebaseConfigured
+                  ? 'bg-brand-400/10 text-brand-300 ring-brand-400/20'
+                  : 'bg-rose-400/10 text-rose-300 ring-rose-400/20',
               )}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-current" />
-              {isDemo ? 'Mode Demo' : 'Firebase aktif'}
+              {isFirebaseConfigured ? 'Firebase aktif' : 'Offline'}
             </span>
             <span className="text-[10px] text-slate-600">v1.0</span>
           </div>
@@ -190,7 +190,7 @@ function Sidebar({ open, onClose }) {
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const { settings, products } = useStore()
-  const { user, logout, isDemo } = useAuth()
+  const { user, logout, isFirebaseConfigured } = useAuth()
   const location = useLocation()
   const lowStock = lowStockProducts(products).length
   const title = PAGE_TITLES[location.pathname] || 'E-Cash'
@@ -226,13 +226,13 @@ export default function Layout() {
               <span
                 className={cn(
                   'hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold ring-1 ring-inset sm:inline-flex',
-                  isDemo
-                    ? 'bg-amber-50 text-amber-700 ring-amber-600/20'
-                    : 'bg-brand-50 text-brand-700 ring-brand-600/20',
+                  isFirebaseConfigured
+                    ? 'bg-brand-50 text-brand-700 ring-brand-600/20'
+                    : 'bg-rose-50 text-rose-700 ring-rose-600/20',
                 )}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                {isDemo ? 'Demo' : 'Live'}
+                {isFirebaseConfigured ? 'Live' : 'Offline'}
               </span>
 
               <Link

@@ -8,7 +8,6 @@ import {
   Pencil,
   Plus,
   Search,
-  Sparkles,
   Trash2,
   Wallet,
 } from 'lucide-react'
@@ -374,7 +373,6 @@ export default function Products() {
   const [restocking, setRestocking] = useState(null)
   const [deleting, setDeleting] = useState(null)
   const [deletingBusy, setDeletingBusy] = useState(false)
-  const [seeding, setSeeding] = useState(false)
 
   const categories = useMemo(
     () => ['Semua', ...new Set(products.map((product) => product.category).filter(Boolean))],
@@ -401,18 +399,6 @@ export default function Products() {
       )
     })
   }, [products, category, status, search])
-
-  async function handleSeed() {
-    setSeeding(true)
-    try {
-      const count = await api.seedProducts()
-      toast.success(count ? `${count} produk contoh ditambahkan` : 'Produk sudah tersedia')
-    } catch (error) {
-      toast.error(error.message || 'Gagal menambahkan produk contoh')
-    } finally {
-      setSeeding(false)
-    }
-  }
 
   async function handleDelete() {
     if (!deleting) return
@@ -444,16 +430,9 @@ export default function Products() {
         title="Produk & Stok"
         description="Kelola katalog, harga, dan ketersediaan produk Anda."
         action={
-          <>
-            {products.length === 0 ? (
-              <Button variant="secondary" size="md" onClick={handleSeed} loading={seeding} icon={Sparkles}>
-                Data contoh
-              </Button>
-            ) : null}
-            <Button size="md" icon={Plus} onClick={openCreate}>
-              Tambah produk
-            </Button>
-          </>
+          <Button size="md" icon={Plus} onClick={openCreate}>
+            Tambah produk
+          </Button>
         }
       />
 
@@ -521,16 +500,11 @@ export default function Products() {
           <EmptyState
             icon={Package}
             title="Katalog masih kosong"
-            description="Tambahkan produk pertama Anda, atau muat data contoh untuk mencoba lebih cepat."
+            description="Tambahkan produk pertama Anda untuk mulai mencatat stok dan berjualan di kasir."
             action={
-              <div className="flex gap-2">
-                <Button variant="secondary" size="sm" onClick={handleSeed} loading={seeding} icon={Sparkles}>
-                  Muat data contoh
-                </Button>
-                <Button size="sm" onClick={openCreate} icon={Plus}>
-                  Tambah produk
-                </Button>
-              </div>
+              <Button size="sm" onClick={openCreate} icon={Plus}>
+                Tambah produk
+              </Button>
             }
           />
         ) : filtered.length === 0 ? (

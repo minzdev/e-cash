@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Printer, ReceiptText, Share2 } from 'lucide-react'
-import { api, dataMode } from '../lib/api'
+import { api } from '../lib/api'
 import { DEFAULT_SETTINGS } from '../lib/constants'
 import { isImageLogo } from '../lib/image'
 import { buildReceiptText, whatsappLink } from '../lib/receipt'
@@ -64,7 +64,7 @@ export default function PublicReceipt() {
             </div>
           </Link>
           <span className="ml-auto rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-500">
-            {dataMode === 'demo' ? 'Mode Demo' : 'Firebase'}
+            Firebase
           </span>
         </div>
       </header>
@@ -79,7 +79,7 @@ export default function PublicReceipt() {
             <EmptyState
               icon={ReceiptText}
               title="Struk tidak ditemukan"
-              description="Tautan struk tidak valid, sudah dihapus, atau dibuka di perangkat yang berbeda pada mode demo."
+              description="Tautan struk tidak valid atau transaksi telah dihapus."
               action={
                 <Button as={Link} to="/" size="sm" icon={ArrowLeft}>
                   Kembali ke E-Cash
@@ -120,13 +120,6 @@ export default function PublicReceipt() {
             <Button as={Link} to="/" variant="ghost" size="sm" className="w-full" icon={ArrowLeft}>
               Kembali ke E-Cash
             </Button>
-
-            {dataMode === 'demo' ? (
-              <p className="text-center text-[10px] leading-relaxed text-slate-400">
-                Struk demo tersimpan di perangkat ini. Hubungkan Firebase agar tautan struk dapat
-                dibuka dari perangkat lain.
-              </p>
-            ) : null}
           </div>
         )}
       </main>

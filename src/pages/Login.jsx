@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { Eye, EyeOff, ReceiptText } from 'lucide-react'
+import { AlertTriangle, Eye, EyeOff, ReceiptText } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '../context/AuthContext'
-import { DEMO_CREDENTIALS } from '../lib/constants'
 import { Button, Input } from '../components/ui'
 
 export default function Login() {
-  const { user, login, register, isDemo } = useAuth()
+  const { user, login, register, isFirebaseConfigured } = useAuth()
   const location = useLocation()
   const from = location.state?.from || '/'
   const [mode, setMode] = useState('login')
@@ -45,18 +44,6 @@ export default function Login() {
         'auth/too-many-requests': 'Terlalu banyak percobaan. Coba lagi beberapa saat.',
       }
       toast.error(messages[error?.code] || error?.message || 'Terjadi kesalahan. Coba lagi.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  async function handleDemo() {
-    setLoading(true)
-    try {
-      await login(DEMO_CREDENTIALS.email, DEMO_CREDENTIALS.password)
-      toast.success('Berhasil masuk dengan akun demo')
-    } catch (error) {
-      toast.error(error.message || 'Gagal masuk dengan akun demo')
     } finally {
       setLoading(false)
     }
@@ -102,6 +89,18 @@ export default function Login() {
             <h2 className="text-[1.75rem] font-extrabold tracking-tight text-slate-900">
               {mode === 'login' ? 'Masuk ke E-Cash' : 'Buat akun E-Cash'}
             </h2>
+
+            {!isFirebaseConfigured ? (
+              <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+                <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
+                <div className="space-y-1">
+                  <p className="font-bold">Konfigurasi Firebase belum aktif</p>
+                  <p className="text-[11px] leading-relaxed text-amber-800">
+                    Tambahkan environment variables <code className="font-mono font-semibold">VITE_FIREBASE_*</code> di dashboard Netlify (Site configuration → Environment variables) lalu lakukan redeploy.
+                  </p>
+                </div>
+              </div>
+            ) : null}
 
             <form onSubmit={handleSubmit} className="mt-7 space-y-4">
               {mode === 'register' ? (
@@ -164,19 +163,6 @@ export default function Login() {
                 {mode === 'login' ? 'Daftar' : 'Masuk'}
               </button>
             </p>
-
-            {isDemo ? (
-              <div className="mt-8 border-t border-slate-200 pt-5">
-                <button
-                  type="button"
-                  onClick={handleDemo}
-                  disabled={loading}
-                  className="w-full text-center text-xs font-semibold text-brand-700 transition hover:text-brand-800 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  Masuk dengan akun demo
-                </button>
-              </div>
-            ) : null}
           </div>
         </section>
       </div>
