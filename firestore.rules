@@ -23,7 +23,7 @@ service cloud.firestore {
     // Struk digital publik (/r/:saleId) agar pelanggan bisa membuka struk tanpa login
     match /receipts/{saleId} {
       allow get: if true;
-      allow create, update: if isAuthenticated();
+      allow create, update, delete: if isAuthenticated();
     }
   }
 }

@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Search,
   Share2,
+  Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '../context/AuthContext'
@@ -52,6 +53,9 @@ export default function Transactions() {
   const [voidTarget, setVoidTarget] = useState(null)
   const [voidReason, setVoidReason] = useState('')
   const [voidBusy, setVoidBusy] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleteAllVoidOpen, setDeleteAllVoidOpen] = useState(false)
+  const [deleteBusy, setDeleteBusy] = useState(false)
 
   const filtered = useMemo(() => {
     const keyword = search.trim().toLowerCase()
@@ -70,6 +74,10 @@ export default function Transactions() {
   }, [sales, from, to, method, status, search])
 
   const summary = useMemo(() => summarize(filtered), [filtered])
+  const filteredVoidSales = useMemo(
+    () => filtered.filter((sale) => sale.status === 'void'),
+    [filtered],
+  )
   const selectedText = selected ? buildReceiptText(selected, settings) : ''
 
   function resetFilters() {
@@ -96,6 +104,37 @@ export default function Transactions() {
       toast.error(error.message || 'Gagal membatalkan transaksi')
     } finally {
       setVoidBusy(false)
+    }
+  }
+
+  async function handleDeleteVoid() {
+    if (!deleteTarget) return
+    setDeleteBusy(true)
+    try {
+      await api.deleteSale(deleteTarget.id, { userId: user?.uid })
+      toast.success(`Transaksi ${deleteTarget.invoiceNo} berhasil dihapus`)
+      setDeleteTarget(null)
+      if (selected?.id === deleteTarget.id) setSelected(null)
+    } catch (error) {
+      toast.error(error.message || 'Gagal menghapus transaksi')
+    } finally {
+      setDeleteBusy(false)
+    }
+  }
+
+  async function handleDeleteAllVoid() {
+    if (!filteredVoidSales.length) return
+    setDeleteBusy(true)
+    try {
+      const ids = filteredVoidSales.map((s) => s.id)
+      await api.deleteVoidSales(ids, { userId: user?.uid })
+      toast.success(`${ids.length} transaksi void berhasil dihapus`)
+      setDeleteAllVoidOpen(false)
+      if (selected && ids.includes(selected.id)) setSelected(null)
+    } catch (error) {
+      toast.error(error.message || 'Gagal menghapus transaksi void')
+    } finally {
+      setDeleteBusy(false)
     }
   }
 
@@ -174,6 +213,16 @@ export default function Transactions() {
           <Badge tone="green">Omzet {formatRupiah(summary.revenue)}</Badge>
           <Badge tone="violet">Laba {formatRupiah(summary.profit)}</Badge>
           {summary.voidCount > 0 ? <Badge tone="rose">{summary.voidCount} void</Badge> : null}
+          {filteredVoidSales.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setDeleteAllVoidOpen(true)}
+              className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100"
+            >
+              <Trash2 size={12} />
+              Hapus semua void ({filteredVoidSales.length})
+            </button>
+          ) : null}
         </div>
       </Card>
 
@@ -250,7 +299,7 @@ export default function Transactions() {
                         </Badge>
                       </td>
                       <td className="px-5 py-3">
-                        <div className="flex justify-end">
+                        <div className="flex items-center justify-end gap-1">
                           <button
                             type="button"
                             onClick={(event) => {
@@ -262,6 +311,20 @@ export default function Transactions() {
                             <Eye size={13} />
                             Detail
                           </button>
+                          {sale.status === 'void' ? (
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                setDeleteTarget(sale)
+                              }}
+                              className="flex h-8 items-center gap-1 rounded-lg px-2 text-[10px] font-bold text-rose-600 transition hover:bg-rose-50"
+                              title="Hapus transaksi void"
+                            >
+                              <Trash2 size={13} />
+                              Hapus
+                            </button>
+                          ) : null}
                         </div>
                       </td>
                     </tr>
@@ -300,6 +363,19 @@ export default function Transactions() {
                       <Badge tone={sale.status === 'void' ? 'rose' : 'green'}>
                         {sale.status === 'void' ? 'Void' : 'Lunas'}
                       </Badge>
+                      {sale.status === 'void' ? (
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setDeleteTarget(sale)
+                          }}
+                          className="ml-auto inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600"
+                        >
+                          <Trash2 size={11} />
+                          Hapus
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 </button>
@@ -342,9 +418,20 @@ export default function Transactions() {
                   Batalkan transaksi (void)
                 </Button>
               ) : (
-                <div className="col-span-2 rounded-xl bg-rose-50 px-3 py-2 text-center text-[11px] font-semibold text-rose-700">
-                  Transaksi ini sudah dibatalkan
-                  {selected.voidReason ? ` · ${selected.voidReason}` : ''}
+                <div className="col-span-2 space-y-2">
+                  <div className="rounded-xl bg-rose-50 px-3 py-2 text-center text-[11px] font-semibold text-rose-700">
+                    Transaksi ini sudah dibatalkan
+                    {selected.voidReason ? ` · ${selected.voidReason}` : ''}
+                  </div>
+                  <Button
+                    variant="danger"
+                    size="md"
+                    className="w-full"
+                    onClick={() => setDeleteTarget(selected)}
+                    icon={Trash2}
+                  >
+                    Hapus transaksi void
+                  </Button>
                 </div>
               )}
             </div>
@@ -404,6 +491,50 @@ export default function Transactions() {
             placeholder="Contoh: pesanan dibatalkan pelanggan"
             rows={3}
           />
+        </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => !deleteBusy && setDeleteTarget(null)}
+        title="Hapus transaksi void?"
+        description={deleteTarget ? deleteTarget.invoiceNo : ''}
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" size="md" onClick={() => setDeleteTarget(null)} disabled={deleteBusy}>
+              Batal
+            </Button>
+            <Button variant="danger" size="md" onClick={handleDeleteVoid} loading={deleteBusy} icon={Trash2}>
+              Ya, hapus permanen
+            </Button>
+          </div>
+        }
+      >
+        <div className="rounded-xl bg-rose-50 p-3.5 text-[11px] leading-relaxed text-rose-700 ring-1 ring-inset ring-rose-100">
+          Riwayat transaksi void <strong>{deleteTarget?.invoiceNo}</strong> akan dihapus permanen dari daftar transaksi.
+        </div>
+      </Modal>
+
+      <Modal
+        open={deleteAllVoidOpen}
+        onClose={() => !deleteBusy && setDeleteAllVoidOpen(false)}
+        title="Hapus semua transaksi void?"
+        description={`${filteredVoidSales.length} transaksi berstatus Void`}
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" size="md" onClick={() => setDeleteAllVoidOpen(false)} disabled={deleteBusy}>
+              Batal
+            </Button>
+            <Button variant="danger" size="md" onClick={handleDeleteAllVoid} loading={deleteBusy} icon={Trash2}>
+              Hapus {filteredVoidSales.length} Transaksi
+            </Button>
+          </div>
+        }
+      >
+        <div className="rounded-xl bg-rose-50 p-3.5 text-[11px] leading-relaxed text-rose-700 ring-1 ring-inset ring-rose-100">
+          Seluruh <strong>{filteredVoidSales.length} transaksi yang dibatalkan (void)</strong> pada filter saat ini akan dihapus permanen dari riwayat transaksi.
         </div>
       </Modal>
     </div>

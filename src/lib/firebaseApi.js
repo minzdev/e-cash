@@ -13,6 +13,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
 } from 'firebase/firestore'
 import { auth, db } from './firebase'
@@ -51,7 +52,7 @@ export function subscribeProducts(callback, explicitUid) {
   const uid = explicitUid || auth?.currentUser?.uid
   if (!db || !uid) {
     callback([])
-    return () => { }
+    return () => {}
   }
   const q = query(userCollection('products', uid), orderBy('name', 'asc'))
   return onSnapshot(
@@ -68,7 +69,7 @@ export function subscribeSales(callback, explicitUid) {
   const uid = explicitUid || auth?.currentUser?.uid
   if (!db || !uid) {
     callback([])
-    return () => { }
+    return () => {}
   }
   const q = query(userCollection('sales', uid), orderBy('createdAt', 'desc'), limit(SALES_LIMIT))
   return onSnapshot(
@@ -85,7 +86,7 @@ export function subscribeSettings(callback, explicitUid) {
   const uid = explicitUid || auth?.currentUser?.uid
   if (!db || !uid) {
     callback(DEFAULT_SETTINGS)
-    return () => { }
+    return () => {}
   }
   return onSnapshot(
     userDoc('settings', 'store', uid),
@@ -101,7 +102,7 @@ export function subscribeFinanceRecords(callback, explicitUid) {
   const uid = explicitUid || auth?.currentUser?.uid
   if (!db || !uid) {
     callback([])
-    return () => { }
+    return () => {}
   }
   const q = query(userCollection('financeRecords', uid), orderBy('createdAt', 'desc'), limit(SALES_LIMIT))
   return onSnapshot(
@@ -126,7 +127,7 @@ export function subscribeSalesPersons(callback, explicitUid) {
   const uid = explicitUid || auth?.currentUser?.uid
   if (!db || !uid) {
     callback([])
-    return () => { }
+    return () => {}
   }
   const q = query(userCollection('salesPersons', uid), orderBy('name', 'asc'))
   return onSnapshot(
@@ -518,6 +519,55 @@ export async function voidSale(saleId, options = {}) {
   })
 }
 
+export async function deleteSale(saleId, options = {}) {
+  const uid = resolveUid(options.userId)
+  const saleRef = userDoc('sales', saleId, uid)
+  const saleSnap = await getDoc(saleRef)
+  if (!saleSnap.exists()) throw new Error('Transaksi tidak ditemukan.')
+  const sale = saleSnap.data()
+  if (sale.status !== 'void') {
+    throw new Error('Hanya transaksi yang sudah dibatalkan (void) yang dapat dihapus.')
+  }
+
+  const finSnap = await getDocs(
+    query(userCollection('financeRecords', uid), where('sourceId', '==', saleId)),
+  )
+
+  const batch = writeBatch(db)
+  batch.delete(saleRef)
+  batch.delete(doc(db, 'receipts', saleId))
+  finSnap.docs.forEach((d) => batch.delete(d.ref))
+  await batch.commit()
+}
+
+export async function deleteVoidSales(saleIds = [], options = {}) {
+  const uid = resolveUid(options.userId)
+  const ids = [...new Set((saleIds || []).filter(Boolean))]
+  if (!ids.length) return 0
+
+  const refsToDelete = []
+  for (const saleId of ids) {
+    const saleRef = userDoc('sales', saleId, uid)
+    const saleSnap = await getDoc(saleRef)
+    if (!saleSnap.exists()) continue
+    if (saleSnap.data()?.status !== 'void') continue
+
+    refsToDelete.push(saleRef, doc(db, 'receipts', saleId))
+    const finSnap = await getDocs(
+      query(userCollection('financeRecords', uid), where('sourceId', '==', saleId)),
+    )
+    finSnap.docs.forEach((d) => refsToDelete.push(d.ref))
+  }
+
+  for (let i = 0; i < refsToDelete.length; i += 400) {
+    const batch = writeBatch(db)
+    refsToDelete.slice(i, i + 400).forEach((ref) => batch.delete(ref))
+    await batch.commit()
+  }
+
+  return ids.length
+}
+
 export async function getSale(saleId) {
   if (!db || !saleId) return null
   const publicSnap = await getDoc(doc(db, 'receipts', saleId))
@@ -553,4 +603,5 @@ export async function clearAllData() {
     userDoc('settings', 'store', uid),
     { initialCash: 0, initialStockPcs: 0, updatedAt: serverTimestamp() },
     { merge: true },
- 
+  )
+}
