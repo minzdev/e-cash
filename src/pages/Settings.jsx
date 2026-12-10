@@ -76,12 +76,16 @@ export default function SettingsPage() {
         initialStockPcs: Number(form.initialStockPcs) || 0,
         retailPrice: Number(form.retailPrice) || 50000,
         wholesalePrice: Number(form.wholesalePrice) || 45000,
+        internalWholesalePrice: Number(form.internalWholesalePrice ?? 40000),
+        internalCostPrice: Number(form.internalCostPrice ?? 35000),
         wholesaleMinQty: Number(form.wholesaleMinQty) || 20,
         magatiFeeRetail: Number(form.magatiFeeRetail) || 5000,
         magatiFeeWholesale: Number(form.magatiFeeWholesale) || 2000,
+        magatiFeeInternal: Number(form.magatiFeeInternal ?? 5000),
         magatiFeePerPcs: Number(form.magatiFeeWholesale || form.magatiFeePerPcs) || 2000,
         salesFeeRetail: Number(form.salesFeeRetail) || 5000,
         salesFeeWholesale: Number(form.salesFeeWholesale) || 3000,
+        salesFeeInternal: Number(form.salesFeeInternal ?? 0),
         salesFeePerPcs: Number(form.salesFeeWholesale || form.salesFeePerPcs) || 3000,
         defaultSalesName: String(form.defaultSalesName || '').trim(),
         reportProductTitle: String(form.reportProductTitle || '').trim(),
@@ -340,7 +344,7 @@ export default function SettingsPage() {
                 />
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <RupiahInput
                   label="Harga Jual Eceran (Rp)"
                   value={form.retailPrice ?? 50000}
@@ -353,6 +357,21 @@ export default function SettingsPage() {
                   onValueChange={(val) => update('wholesalePrice', val)}
                   hint="Untuk pembelian >= 20 pcs (Rp 45.000)"
                 />
+                <RupiahInput
+                  label="Grosir Internal (Rp)"
+                  value={form.internalWholesalePrice ?? 40000}
+                  onValueChange={(val) => update('internalWholesalePrice', val)}
+                  hint="Harga pelanggan internal (Rp 40.000)"
+                />
+                <RupiahInput
+                  label="Modal Internal / Pcs (Rp)"
+                  value={form.internalCostPrice ?? 35000}
+                  onValueChange={(val) => update('internalCostPrice', val)}
+                  hint="Modal grosir internal (Rp 35.000)"
+                />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
                 <Input
                   label="Minimal Pcs Grosir"
                   type="number"
@@ -366,36 +385,48 @@ export default function SettingsPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
                   <p className="text-xs font-bold text-slate-800">Komisi Fee Magati</p>
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="grid gap-2 sm:grid-cols-3">
                     <RupiahInput
-                      label="Fee Eceran / Pcs (Rp)"
+                      label="Eceran / Pcs (Rp)"
                       value={form.magatiFeeRetail ?? 5000}
                       onValueChange={(val) => update('magatiFeeRetail', val)}
-                      hint="Default Rp 5.000 (<20 pcs)"
+                      hint="Default Rp 5.000"
                     />
                     <RupiahInput
-                      label="Fee Grosir / Pcs (Rp)"
+                      label="Grosir / Pcs (Rp)"
                       value={form.magatiFeeWholesale ?? 2000}
                       onValueChange={(val) => update('magatiFeeWholesale', val)}
-                      hint="Default Rp 2.000 (>=20 pcs)"
+                      hint="Default Rp 2.000"
+                    />
+                    <RupiahInput
+                      label="Internal / Pcs (Rp)"
+                      value={form.magatiFeeInternal ?? 5000}
+                      onValueChange={(val) => update('magatiFeeInternal', val)}
+                      hint="Default Rp 5.000"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
                   <p className="text-xs font-bold text-slate-800">Komisi Fee Sales / Pembawa</p>
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="grid gap-2 sm:grid-cols-3">
                     <RupiahInput
-                      label="Fee Eceran / Pcs (Rp)"
+                      label="Eceran / Pcs (Rp)"
                       value={form.salesFeeRetail ?? 5000}
                       onValueChange={(val) => update('salesFeeRetail', val)}
-                      hint="Default Rp 5.000 (<20 pcs)"
+                      hint="Default Rp 5.000"
                     />
                     <RupiahInput
-                      label="Fee Grosir / Pcs (Rp)"
+                      label="Grosir / Pcs (Rp)"
                       value={form.salesFeeWholesale ?? 3000}
                       onValueChange={(val) => update('salesFeeWholesale', val)}
-                      hint="Default Rp 3.000 (>=20 pcs)"
+                      hint="Default Rp 3.000"
+                    />
+                    <RupiahInput
+                      label="Internal / Pcs (Rp)"
+                      value={form.salesFeeInternal ?? 0}
+                      onValueChange={(val) => update('salesFeeInternal', val)}
+                      hint="Default Rp 0"
                     />
                   </div>
                 </div>

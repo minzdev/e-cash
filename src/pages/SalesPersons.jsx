@@ -164,6 +164,7 @@ export default function SalesPersons() {
         totalPcs: 0,
         retailPcs: 0,
         wholesalePcs: 0,
+        internalPcs: 0,
         totalFee: 0,
         totalOmzet: 0,
       }
@@ -192,6 +193,7 @@ export default function SalesPersons() {
             totalPcs: 0,
             retailPcs: 0,
             wholesalePcs: 0,
+            internalPcs: 0,
             totalFee: 0,
             totalOmzet: 0,
           }
@@ -199,11 +201,14 @@ export default function SalesPersons() {
         const pcs = Number(rec.outDus) || 0
         const fee = Number(rec.salesFee) || 0
         const omz = Number(rec.omzet) || 0
-        const isGrosir = rec.priceTier === 'grosir' || rec.priceTier === 'wholesale'
+        const isInternal = rec.priceTier === 'internal'
+        const isGrosir = !isInternal && (rec.priceTier === 'grosir' || rec.priceTier === 'wholesale')
 
         map[matched.id].totalTx += 1
         map[matched.id].totalPcs += pcs
-        if (isGrosir) {
+        if (isInternal) {
+          map[matched.id].internalPcs += pcs
+        } else if (isGrosir) {
           map[matched.id].wholesalePcs += pcs
         } else {
           map[matched.id].retailPcs += pcs
@@ -230,6 +235,10 @@ export default function SalesPersons() {
 
   const totalWholesalePcs = useMemo(() => {
     return Object.values(salesStatsMap).reduce((sum, s) => sum + (s.wholesalePcs || 0), 0)
+  }, [salesStatsMap])
+
+  const totalInternalPcs = useMemo(() => {
+    return Object.values(salesStatsMap).reduce((sum, s) => sum + (s.internalPcs || 0), 0)
   }, [salesStatsMap])
 
   // Filter list
@@ -297,10 +306,16 @@ export default function SalesPersons() {
             <PackageCheck size={18} className="text-amber-600" />
           </div>
           <p className="mt-2 text-2xl font-extrabold text-slate-900">{totalAccumulatedPcs} Pcs</p>
-          <div className="mt-1 flex items-center gap-2 text-[11px] font-medium text-slate-600">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-600">
             <span>Eceran: <strong className="text-brand-700">{totalRetailPcs} pcs</strong></span>
             <span>·</span>
             <span>Grosir: <strong className="text-amber-700">{totalWholesalePcs} pcs</strong></span>
+            {totalInternalPcs > 0 ? (
+              <>
+                <span>·</span>
+                <span>Internal: <strong className="text-violet-700">{totalInternalPcs} pcs</strong></span>
+              </>
+            ) : null}
           </div>
         </div>
       </div>
@@ -410,13 +425,18 @@ export default function SalesPersons() {
                       <td className="px-4 py-3 text-center">
                         <div className="flex flex-col items-center gap-1">
                           <span className="text-sm font-extrabold text-slate-900">{pStats.totalPcs} Pcs</span>
-                          <div className="flex items-center gap-1.5 text-[10px]">
+                          <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10px]">
                             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700 font-medium">
                               Eceran: <strong className="text-brand-700">{pStats.retailPcs}</strong>
                             </span>
                             <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-800 font-medium">
                               Grosir: <strong className="text-amber-700">{pStats.wholesalePcs}</strong>
                             </span>
+                            {pStats.internalPcs > 0 ? (
+                              <span className="rounded bg-violet-50 px-1.5 py-0.5 text-violet-800 font-medium">
+                                Internal: <strong className="text-violet-700">{pStats.internalPcs}</strong>
+                              </span>
+                            ) : null}
                           </div>
                           <span className="text-[10px] text-slate-400">({pStats.totalTx} transaksi)</span>
                         </div>

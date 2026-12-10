@@ -82,11 +82,12 @@ export default function PaymentDialog({
   }, [open])
 
   const totalCost = useMemo(() => {
+    const internalCost = Number(settings?.internalCostPrice ?? 35000)
     return (lines || []).reduce((sum, line) => {
-      const cost = Number(line.product?.cost ?? line.cost) || 0
+      const cost = priceTier === 'internal' ? internalCost : (Number(line.product?.cost ?? line.cost) || 0)
       return sum + cost * (Number(line.qty) || 0)
     }, 0)
-  }, [lines])
+  }, [lines, priceTier, settings])
 
   const effectiveTotal =
     method === 'rumah'
@@ -133,6 +134,8 @@ export default function PaymentDialog({
         paymentMethod: method,
         priceTier,
         wholesaleMinQty: Number(settings?.wholesaleMinQty) || 20,
+        internalWholesalePrice: Number(settings?.internalWholesalePrice ?? 40000),
+        internalCostPrice: Number(settings?.internalCostPrice ?? 35000),
         rumahPricing: method === 'rumah' ? rumahPricing : null,
         paid,
         customerName: method === 'rumah' ? (customerName || 'Owner (Rumah)') : customerName,
@@ -142,8 +145,10 @@ export default function PaymentDialog({
         salesPersonName,
         salesFeeRetail,
         salesFeeWholesale,
-        magatiFeeRetail: Number(settings?.magatiFeeRetail) || 5000,
-        magatiFeeWholesale: Number(settings?.magatiFeeWholesale) || 2000,
+        salesFeeInternal: Number(settings?.salesFeeInternal ?? 0),
+        magatiFeeRetail: Number(settings?.magatiFeeRetail ?? 5000),
+        magatiFeeWholesale: Number(settings?.magatiFeeWholesale ?? 2000),
+        magatiFeeInternal: Number(settings?.magatiFeeInternal ?? 5000),
         defaultSalesName: settings?.defaultSalesName || '',
       })
       setCompleted(sale)

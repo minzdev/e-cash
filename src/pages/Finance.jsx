@@ -105,12 +105,16 @@ export default function Finance() {
       initialStockPcs: settings?.initialStockPcs ?? 0,
       retailPrice: settings?.retailPrice ?? 50000,
       wholesalePrice: settings?.wholesalePrice ?? 45000,
+      internalWholesalePrice: settings?.internalWholesalePrice ?? 40000,
+      internalCostPrice: settings?.internalCostPrice ?? 35000,
       wholesaleMinQty: settings?.wholesaleMinQty ?? 20,
       magatiFeeRetail: settings?.magatiFeeRetail ?? 5000,
       magatiFeeWholesale: settings?.magatiFeeWholesale ?? 2000,
+      magatiFeeInternal: settings?.magatiFeeInternal ?? 5000,
       magatiFeePerPcs: settings?.magatiFeeWholesale ?? 2000,
       salesFeeRetail: settings?.salesFeeRetail ?? 5000,
       salesFeeWholesale: settings?.salesFeeWholesale ?? 3000,
+      salesFeeInternal: settings?.salesFeeInternal ?? 0,
       salesFeePerPcs: settings?.salesFeeWholesale ?? 3000,
       defaultSalesName: settings?.defaultSalesName || '',
       reportProductTitle: settings?.reportProductTitle || '',
@@ -129,12 +133,16 @@ export default function Finance() {
         initialStockPcs: Number(settingsForm.initialStockPcs) || 0,
         retailPrice: Number(settingsForm.retailPrice) || 50000,
         wholesalePrice: Number(settingsForm.wholesalePrice) || 45000,
+        internalWholesalePrice: Number(settingsForm.internalWholesalePrice ?? 40000),
+        internalCostPrice: Number(settingsForm.internalCostPrice ?? 35000),
         wholesaleMinQty: Number(settingsForm.wholesaleMinQty) || 20,
         magatiFeeRetail: Number(settingsForm.magatiFeeRetail) || 5000,
         magatiFeeWholesale: Number(settingsForm.magatiFeeWholesale) || 2000,
+        magatiFeeInternal: Number(settingsForm.magatiFeeInternal ?? 5000),
         magatiFeePerPcs: Number(settingsForm.magatiFeeWholesale) || 2000,
         salesFeeRetail: Number(settingsForm.salesFeeRetail) || 5000,
         salesFeeWholesale: Number(settingsForm.salesFeeWholesale) || 3000,
+        salesFeeInternal: Number(settingsForm.salesFeeInternal ?? 0),
         salesFeePerPcs: Number(settingsForm.salesFeeWholesale) || 3000,
         defaultSalesName: settingsForm.defaultSalesName.trim(),
         reportProductTitle: settingsForm.reportProductTitle.trim(),
@@ -376,6 +384,7 @@ export default function Finance() {
       }
       if (typeFilter === 'cash' && row.paymentMethod !== 'cash') return false
       if (typeFilter === 'transfer' && row.paymentMethod !== 'transfer') return false
+      if (typeFilter === 'internal' && row.priceTier !== 'internal') return false
       if (typeFilter === 'sale' && row.type !== 'sale') return false
       if (typeFilter === 'rumah' && row.type !== 'rumah') return false
       if (typeFilter === 'tf_saldo' && (row.tfSaldo || 0) <= 0) return false
@@ -532,6 +541,7 @@ export default function Finance() {
               <option value="all">Semua Transaksi</option>
               <option value="cash">Tunai (Diterima Kasir)</option>
               <option value="transfer">Transfer (Langsung Owner)</option>
+              <option value="internal">Grosir Internal (40rb)</option>
               <option value="sale">Semua Penjualan</option>
               <option value="rumah">Ambilan Rumah</option>
               <option value="tf_saldo">Transfer Saldo (Kas IN)</option>
@@ -637,7 +647,11 @@ export default function Finance() {
                               POS
                             </span>
                           ) : null}
-                          {row.priceTier === 'grosir' ? (
+                          {row.priceTier === 'internal' ? (
+                            <span className="rounded bg-violet-50 px-1 py-0.5 text-[9px] font-bold text-violet-700">
+                              Grosir Internal
+                            </span>
+                          ) : row.priceTier === 'grosir' ? (
                             <span className="rounded bg-amber-50 px-1 py-0.5 text-[9px] font-bold text-amber-700">
                               Grosir
                             </span>
@@ -806,7 +820,7 @@ export default function Finance() {
             />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <RupiahInput
               label="Harga Jual Eceran (Rp)"
               value={settingsForm.retailPrice}
@@ -819,49 +833,74 @@ export default function Finance() {
               onValueChange={(val) => setSettingsForm({ ...settingsForm, wholesalePrice: val })}
               hint="Pembelian >= 20 pcs (Rp 45.000)"
             />
-            <Input
-              label="Minimal Pcs Grosir"
-              type="number"
-              min="1"
-              value={settingsForm.wholesaleMinQty}
-              onChange={(e) => setSettingsForm({ ...settingsForm, wholesaleMinQty: e.target.value })}
-              hint="Default: 20 pcs"
+            <RupiahInput
+              label="Grosir Internal (Rp)"
+              value={settingsForm.internalWholesalePrice}
+              onValueChange={(val) => setSettingsForm({ ...settingsForm, internalWholesalePrice: val })}
+              hint="Pelanggan internal (Rp 40.000)"
+            />
+            <RupiahInput
+              label="Modal Internal / Pcs (Rp)"
+              value={settingsForm.internalCostPrice}
+              onValueChange={(val) => setSettingsForm({ ...settingsForm, internalCostPrice: val })}
+              hint="Modal grosir internal (Rp 35.000)"
             />
           </div>
+
+          <Input
+            label="Minimal Pcs Grosir"
+            type="number"
+            min="1"
+            value={settingsForm.wholesaleMinQty}
+            onChange={(e) => setSettingsForm({ ...settingsForm, wholesaleMinQty: e.target.value })}
+            hint="Default: 20 pcs"
+          />
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
               <p className="text-xs font-bold text-slate-800">Fee Magati</p>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 <RupiahInput
-                  label="Eceran (<20)"
+                  label="Eceran"
                   value={settingsForm.magatiFeeRetail}
                   onValueChange={(val) => setSettingsForm({ ...settingsForm, magatiFeeRetail: val })}
                   hint="Rp 5.000"
                 />
                 <RupiahInput
-                  label="Grosir (>=20)"
+                  label="Grosir"
                   value={settingsForm.magatiFeeWholesale}
                   onValueChange={(val) => setSettingsForm({ ...settingsForm, magatiFeeWholesale: val })}
                   hint="Rp 2.000"
+                />
+                <RupiahInput
+                  label="Internal"
+                  value={settingsForm.magatiFeeInternal}
+                  onValueChange={(val) => setSettingsForm({ ...settingsForm, magatiFeeInternal: val })}
+                  hint="Rp 5.000"
                 />
               </div>
             </div>
 
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
               <p className="text-xs font-bold text-slate-800">Fee Sales / Pembawa</p>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 <RupiahInput
-                  label="Eceran (<20)"
+                  label="Eceran"
                   value={settingsForm.salesFeeRetail}
                   onValueChange={(val) => setSettingsForm({ ...settingsForm, salesFeeRetail: val })}
                   hint="Rp 5.000"
                 />
                 <RupiahInput
-                  label="Grosir (>=20)"
+                  label="Grosir"
                   value={settingsForm.salesFeeWholesale}
                   onValueChange={(val) => setSettingsForm({ ...settingsForm, salesFeeWholesale: val })}
                   hint="Rp 3.000"
+                />
+                <RupiahInput
+                  label="Internal"
+                  value={settingsForm.salesFeeInternal}
+                  onValueChange={(val) => setSettingsForm({ ...settingsForm, salesFeeInternal: val })}
+                  hint="Rp 0"
                 />
               </div>
             </div>

@@ -44,6 +44,7 @@ function CartPanel({
   priceTier,
   setPriceTier,
   isGrosir,
+  isInternal,
   wholesaleThreshold = 20,
   selectedSalesPerson,
   settings,
@@ -80,9 +81,9 @@ function CartPanel({
       {lines.length > 0 ? (
         <div className="border-b border-slate-100 bg-slate-50/80 px-4 py-2 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-bold text-slate-700">Opsi Harga:</span>
-              <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[10px]">
+              <div className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-white p-0.5 text-[10px]">
                 <button
                   type="button"
                   onClick={() => setPriceTier('auto')}
@@ -120,17 +121,64 @@ function CartPanel({
                 >
                   Grosir (45rb)
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setPriceTier('internal')}
+                  className={cn(
+                    'rounded px-1.5 py-0.5 font-bold transition',
+                    priceTier === 'internal'
+                      ? 'bg-violet-600 text-white'
+                      : 'text-slate-500 hover:text-slate-800',
+                  )}
+                  title="Pelanggan internal: Rp 40.000 (Fee Magati Rp 5.000, Modal Rp 35.000)"
+                >
+                  Internal (40rb)
+                </button>
               </div>
             </div>
-            {isGrosir ? (
+            {isInternal ? (
+              <Badge tone="violet">Grosir Internal</Badge>
+            ) : isGrosir ? (
               <Badge tone="amber">Grosir (≥{wholesaleThreshold} pcs)</Badge>
             ) : (
               <Badge tone="slate">Eceran ({itemCount}/{wholesaleThreshold} pcs)</Badge>
             )}
           </div>
-          <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500">
-            <span>Harga Jual: <strong className={isGrosir ? 'text-amber-700' : 'text-brand-700'}>{isGrosir ? 'Rp 45.000' : 'Rp 50.000'}</strong>/pcs</span>
-            <span>Fee Magati: <strong className="text-amber-700">{isGrosir ? 'Rp 2.000' : 'Rp 5.000'}</strong> · Fee Sales: <strong className="text-emerald-700">{formatRupiah(isGrosir ? (selectedSalesPerson?.feeWholesale !== undefined ? Number(selectedSalesPerson.feeWholesale) : (Number(settings?.salesFeeWholesale) || 3000)) : (selectedSalesPerson?.feeRetail !== undefined ? Number(selectedSalesPerson.feeRetail) : (Number(settings?.salesFeeRetail) || 5000)))}</strong></span>
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] text-slate-500">
+            <span>
+              Harga Jual:{' '}
+              <strong className={isInternal ? 'text-violet-700' : isGrosir ? 'text-amber-700' : 'text-brand-700'}>
+                {formatRupiah(
+                  isInternal
+                    ? Number(settings?.internalWholesalePrice ?? 40000)
+                    : isGrosir
+                      ? Number(settings?.wholesalePrice ?? 45000)
+                      : Number(settings?.retailPrice ?? 50000),
+                )}
+              </strong>
+              /pcs
+            </span>
+            {isInternal ? (
+              <span>
+                Modal: <strong className="text-slate-700">{formatRupiah(Number(settings?.internalCostPrice ?? 35000))}</strong>
+                {' · '}Fee Magati: <strong className="text-violet-700">{formatRupiah(Number(settings?.magatiFeeInternal ?? 5000))}</strong>
+              </span>
+            ) : (
+              <span>
+                Fee Magati:{' '}
+                <strong className="text-amber-700">
+                  {formatRupiah(isGrosir ? Number(settings?.magatiFeeWholesale ?? 2000) : Number(settings?.magatiFeeRetail ?? 5000))}
+                </strong>
+                {' · '}Fee Sales:{' '}
+                <strong className="text-emerald-700">
+                  {formatRupiah(
+                    isGrosir
+                      ? (selectedSalesPerson?.feeWholesale !== undefined ? Number(selectedSalesPerson.feeWholesale) : Number(settings?.salesFeeWholesale ?? 3000))
+                      : (selectedSalesPerson?.feeRetail !== undefined ? Number(selectedSalesPerson.feeRetail) : Number(settings?.salesFeeRetail ?? 5000)),
+                  )}
+                </strong>
+              </span>
+            )}
           </div>
         </div>
       ) : null}
@@ -170,10 +218,14 @@ function CartPanel({
                       </button>
                     </div>
                     <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-400">
-                      <span className={isGrosir ? 'font-bold text-amber-700' : 'text-slate-600'}>
+                      <span className={isInternal ? 'font-bold text-violet-700' : isGrosir ? 'font-bold text-amber-700' : 'text-slate-600'}>
                         {formatRupiah(activePrice)}
                       </span>
-                      {isGrosir ? <span className="rounded bg-amber-50 px-1 text-[9px] font-bold text-amber-700">Grosir</span> : null}
+                      {isInternal ? (
+                        <span className="rounded bg-violet-50 px-1 text-[9px] font-bold text-violet-700">Internal</span>
+                      ) : isGrosir ? (
+                        <span className="rounded bg-amber-50 px-1 text-[9px] font-bold text-amber-700">Grosir</span>
+                      ) : null}
                       <span>· stok {line.product.stock}</span>
                     </div>
                     <div className="mt-1.5 flex items-center justify-between">
@@ -221,12 +273,14 @@ function CartPanel({
             >
               <option value="">-- Pilih Sales / Pembawa --</option>
               {salesPersons.filter(sp => sp.active !== false).map(sp => {
-                const currentFee = isGrosir
-                  ? (sp.feeWholesale !== undefined ? Number(sp.feeWholesale) : (Number(sp.feePerPcs) || 3000))
-                  : (sp.feeRetail !== undefined ? Number(sp.feeRetail) : (Number(sp.feePerPcs) || 5000))
+                const currentFee = isInternal
+                  ? Number(settings?.salesFeeInternal ?? 0)
+                  : isGrosir
+                    ? (sp.feeWholesale !== undefined ? Number(sp.feeWholesale) : (Number(sp.feePerPcs) || 3000))
+                    : (sp.feeRetail !== undefined ? Number(sp.feeRetail) : (Number(sp.feePerPcs) || 5000))
                 return (
                   <option key={sp.id} value={sp.id}>
-                    {sp.name} · Fee {isGrosir ? 'Grosir' : 'Eceran'}: {formatRupiah(currentFee)}/pcs
+                    {sp.name} · Fee {isInternal ? 'Internal' : isGrosir ? 'Grosir' : 'Eceran'}: {formatRupiah(currentFee)}/pcs
                   </option>
                 )
               })}
@@ -346,7 +400,8 @@ export default function POS() {
 
   const wholesaleThreshold = Number(settings?.wholesaleMinQty) || 20
   const rawTotalQty = useMemo(() => cart.reduce((sum, item) => sum + (Number(item.qty) || 0), 0), [cart])
-  const isGrosir = priceTier === 'wholesale' || (priceTier !== 'retail' && rawTotalQty >= wholesaleThreshold)
+  const isInternal = priceTier === 'internal'
+  const isGrosir = !isInternal && (priceTier === 'wholesale' || (priceTier !== 'retail' && rawTotalQty >= wholesaleThreshold))
 
   const cartLines = useMemo(
     () =>
@@ -356,7 +411,8 @@ export default function POS() {
           if (!product) return null
           const basePrice = Number(product.price) || (Number(settings?.retailPrice) || 50000)
           const wholesalePrice = Number(product.wholesalePrice) || (basePrice >= 50000 ? (Number(settings?.wholesalePrice) || 45000) : basePrice)
-          const effectivePrice = isGrosir ? wholesalePrice : basePrice
+          const internalPrice = Number(product.internalPrice) || Number(settings?.internalWholesalePrice ?? 40000)
+          const effectivePrice = isInternal ? internalPrice : isGrosir ? wholesalePrice : basePrice
           return {
             ...line,
             product,
@@ -365,7 +421,7 @@ export default function POS() {
           }
         })
         .filter(Boolean),
-    [cart, products, isGrosir, settings],
+    [cart, products, isInternal, isGrosir, settings],
   )
 
   const itemCount = cartLines.reduce((sum, line) => sum + line.qty, 0)
@@ -460,6 +516,7 @@ export default function POS() {
     priceTier,
     setPriceTier,
     isGrosir,
+    isInternal,
     wholesaleThreshold,
     selectedSalesPerson,
     settings,
@@ -680,7 +737,7 @@ export default function POS() {
         salesFeeRetail={Number(selectedSalesPerson?.feeRetail ?? selectedSalesPerson?.feePerPcs ?? settings?.salesFeeRetail ?? 5000)}
         salesFeeWholesale={Number(selectedSalesPerson?.feeWholesale ?? selectedSalesPerson?.feePerPcs ?? settings?.salesFeeWholesale ?? 3000)}
         isGrosir={isGrosir}
-        priceTier={isGrosir ? 'wholesale' : 'retail'}
+        priceTier={isInternal ? 'internal' : isGrosir ? 'wholesale' : 'retail'}
       />
     </div>
   )

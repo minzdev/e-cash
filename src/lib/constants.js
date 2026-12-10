@@ -15,14 +15,18 @@ export const DEFAULT_SETTINGS = {
   // Tiering Harga Jual
   retailPrice: 50000,
   wholesalePrice: 45000,
+  internalWholesalePrice: 40000,
+  internalCostPrice: 35000,
   wholesaleMinQty: 20,
   // Fee Magati
   magatiFeeRetail: 5000,
   magatiFeeWholesale: 2000,
+  magatiFeeInternal: 5000,
   magatiFeePerPcs: 2000, // fallback
   // Fee Sales / Pembawa
   salesFeeRetail: 5000,
   salesFeeWholesale: 3000,
+  salesFeeInternal: 0,
   salesFeePerPcs: 3000, // fallback
   defaultSalesName: '',
   reportProductTitle: '',

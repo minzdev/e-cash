@@ -283,7 +283,8 @@ export async function createSale(input) {
 
     const wholesaleThreshold = Number(input.wholesaleMinQty) || 20
     const rawTotalQty = items.reduce((sum, line) => sum + (Number(line.qty) || 0), 0)
-    const isGrosir = input.priceTier === 'wholesale' || (input.priceTier !== 'retail' && rawTotalQty >= wholesaleThreshold)
+    const isInternal = input.priceTier === 'internal'
+    const isGrosir = !isInternal && (input.priceTier === 'wholesale' || (input.priceTier !== 'retail' && rawTotalQty >= wholesaleThreshold))
 
     const saleItems = entries.map(({ snapshot, qty }) => {
       const product = snapshot.data()
@@ -294,7 +295,11 @@ export async function createSale(input) {
 
       const basePrice = Number(product.price) || 50000
       const wholesalePrice = Number(product.wholesalePrice) || (basePrice >= 50000 ? 45000 : basePrice)
-      const effectivePrice = isGrosir ? wholesalePrice : basePrice
+      const internalPrice = Number(product.internalPrice) || Number(input.internalWholesalePrice ?? 40000)
+      const effectivePrice = isInternal ? internalPrice : isGrosir ? wholesalePrice : basePrice
+      const effectiveCost = isInternal
+        ? Number(input.internalCostPrice ?? product.cost ?? 35000)
+        : (Number(product.cost) || 0)
 
       return {
         productId: snapshot.id,
@@ -303,7 +308,7 @@ export async function createSale(input) {
         emoji: product.emoji || '📦',
         category: product.category || 'Lainnya',
         price: effectivePrice,
-        cost: Number(product.cost) || 0,
+        cost: effectiveCost,
         qty,
         subtotal: effectivePrice * qty,
       }
@@ -350,27 +355,33 @@ export async function createSale(input) {
 
     const magatiRate = isRumah
       ? 0
-      : isGrosir
-        ? Number(input.magatiFeeWholesale ?? 2000)
-        : Number(input.magatiFeeRetail ?? 5000)
+      : isInternal
+        ? Number(input.magatiFeeInternal ?? 5000)
+        : isGrosir
+          ? Number(input.magatiFeeWholesale ?? 2000)
+          : Number(input.magatiFeeRetail ?? 5000)
     const magatiFee = totalQty * magatiRate
 
     const salesRate = isRumah
       ? 0
-      : isGrosir
-        ? Number(input.salesFeeWholesale ?? input.salesFeePerPcs ?? 3000)
-        : Number(input.salesFeeRetail ?? input.salesFeePerPcs ?? 5000)
+      : isInternal
+        ? Number(input.salesFeeInternal ?? 0)
+        : isGrosir
+          ? Number(input.salesFeeWholesale ?? input.salesFeePerPcs ?? 3000)
+          : Number(input.salesFeeRetail ?? input.salesFeePerPcs ?? 5000)
     const salesFee = totalQty * salesRate
 
     const isTunai = method === 'cash'
     const isTransfer = method === 'transfer'
     const uangModal = isTunai ? totalCost : 0
 
-    const customerName = String(input.customerName || (isRumah ? 'Owner (Rumah)' : '')).trim()
+    const customerName = String(input.customerName || (isRumah ? 'Owner (Rumah)' : isInternal ? 'Pelanggan Internal' : '')).trim()
     let displayCustomerNote = customerName
     if (isTransfer && !displayCustomerNote.toLowerCase().includes('transfer')) {
       displayCustomerNote = displayCustomerNote ? `${displayCustomerNote} (Transfer Owner)` : 'Transfer Owner'
     }
+
+    const activeTierLabel = isInternal ? 'internal' : isGrosir ? 'grosir' : 'eceran'
 
     const payload = {
       invoiceNo,
@@ -384,7 +395,7 @@ export async function createSale(input) {
       paid,
       change: Math.max(0, paid - total),
       paymentMethod: method,
-      priceTier: isGrosir ? 'grosir' : 'eceran',
+      priceTier: activeTierLabel,
       rumahPricing: isRumah ? rumahPricing : null,
       customerName,
       note: String(input.note || (isRumah ? 'Ambilan Rumah / Owner' : '')).trim(),
@@ -429,7 +440,7 @@ export async function createSale(input) {
       salesPersonName,
       type: isRumah ? 'rumah' : 'sale',
       paymentMethod: method,
-      priceTier: isGrosir ? 'grosir' : 'eceran',
+      priceTier: activeTierLabel,
       inDus: 0,
       outDus: totalQty,
       outBnsDus: 0,
