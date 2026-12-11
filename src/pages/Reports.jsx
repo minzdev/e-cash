@@ -56,6 +56,7 @@ const METHOD_COLORS = {
   qris: '#8b5cf6',
   transfer: '#0ea5e9',
   card: '#f59e0b',
+  rumah: '#f43f5e',
 }
 
 const CATEGORY_COLORS = ['#10b981', '#0ea5e9', '#8b5cf6', '#f59e0b', '#f43f5e', '#64748b']
@@ -129,12 +130,9 @@ export default function Reports() {
   const categoryTotal = categories.reduce((sum, entry) => sum + entry.value, 0)
   const margin = summary.revenue > 0 ? (summary.profit / summary.revenue) * 100 : 0
 
-  // Perhitungan Saldo Kas & Persediaan Stok Real-Time
+  // Perhitungan Saldo Kas (Magati), Uang Modal & Persediaan Stok Real-Time
   const initialCash = Number(settings?.initialCash) || 0
   const validSales = useMemo(() => filtered.filter((s) => s.status !== 'void'), [filtered])
-
-  const cashSales = useMemo(() => validSales.filter((s) => s.paymentMethod !== 'rumah'), [validSales])
-  const totalCashIn = useMemo(() => cashSales.reduce((sum, s) => sum + (Number(s.paid) || 0), 0), [cashSales])
 
   const rumahSales = useMemo(() => validSales.filter((s) => s.paymentMethod === 'rumah'), [validSales])
   const totalRumahCashIn = useMemo(() => rumahSales.reduce((sum, s) => sum + (Number(s.paid) || 0), 0), [rumahSales])
@@ -152,7 +150,77 @@ export default function Reports() {
     [rumahSales],
   )
 
-  const endingCash = initialCash + totalCashIn + totalRumahCashIn
+  const { endingCash, endingModal } = useMemo(() => {
+    const salesShippingMap = {}
+    ;(sales || []).forEach((s) => {
+      if (s?.id && Number(s.shipping) > 0) salesShippingMap[s.id] = Number(s.shipping)
+    })
+
+    const sorted = [...(financeRecords || [])].sort((a, b) => {
+      const timeA = new Date(a.date || a.createdAt || 0).getTime()
+      const timeB = new Date(b.date || b.createdAt || 0).getTime()
+      return timeA - timeB
+    })
+
+    let currentCash = initialCash
+    let currentModal = 0
+
+    sorted.forEach((rec) => {
+      const outD = Number(rec.outDus) || 0
+      const isRumah =
+        rec.type === 'rumah' ||
+        rec.sourceType === 'rumah' ||
+        rec.priceTier === 'rumah' ||
+        rec.paymentMethod === 'rumah' ||
+        rec.customerNote?.toLowerCase() === 'rumah' ||
+        rec.customerNote?.toLowerCase().includes('rumah')
+      const estimatedCost = outD * Number(settings?.internalCostPrice ?? settings?.defaultCostPrice ?? 35000)
+      const omz = isRumah
+        ? Number(rec.omzet) > 0
+          ? Number(rec.omzet)
+          : Number(rec.uangModal) > 0
+            ? Number(rec.uangModal)
+            : estimatedCost
+        : Number(rec.omzet) || 0
+      const mag = Number(rec.magatiFee) || 0
+      const mod = Number(rec.uangModal) || 0
+      const tf = Number(rec.tfSaldo) || 0
+      const ongk =
+        rec.ongkir !== undefined
+          ? Number(rec.ongkir) || 0
+          : rec.sourceId
+            ? salesShippingMap[rec.sourceId] || 0
+            : 0
+      const ongkIn =
+        rec.ongkirIn !== undefined
+          ? Number(rec.ongkirIn) || 0
+          : rec.sourceId && salesShippingMap[rec.sourceId]
+            ? salesShippingMap[rec.sourceId]
+            : rec.type === 'sale' || rec.sourceType === 'sale'
+              ? ongk
+              : 0
+      const outK = Number(rec.cashOut) || 0
+
+      if (mag > 0) {
+        currentCash += mag + tf + ongkIn - outK - ongk
+      } else if (omz > 0 && !isRumah) {
+        currentCash += omz + tf + ongkIn - outK - ongk
+      } else {
+        currentCash += tf + ongkIn - outK - ongk
+      }
+
+      const isTransferTx =
+        rec.paymentMethod === 'transfer' ||
+        (!rec.paymentMethod && String(rec.customerNote || '').toLowerCase().includes('transfer'))
+      const isTunaiTx =
+        !isRumah && !isTransferTx && (rec.paymentMethod === 'cash' || mod > 0 || (rec.type === 'sale' && omz > 0))
+      const transferModalCut = isTransferTx && mag > 0 ? mag : 0
+      const modalIn = isTunaiTx ? (mod > 0 ? mod : Math.max(0, omz - ongk - mag)) : 0
+      currentModal += isTransferTx ? -transferModalCut : modalIn
+    })
+
+    return { endingCash: currentCash, endingModal: currentModal }
+  }, [financeRecords, sales, initialCash, settings])
 
   const currentTotalStockQty = useMemo(
     () => (products || []).reduce((sum, p) => sum + (Number(p.stock) || 0), 0),
@@ -259,53 +327,75 @@ export default function Reports() {
         }
       />
 
-      {/* Box Posisi Kas & Persediaan Stok Real-time (Sesuai Permintaan) */}
+      {/* Box Posisi Kas & Persediaan Stok Real-time */}
       <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-500/10 to-teal-500/5 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-emerald-800">
-            <span className="text-xs font-bold uppercase tracking-wider">Saldo Awal Kas / Uang</span>
-            <Wallet size={18} className="text-emerald-600" />
+        <div className="flex flex-col justify-between rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-500/10 to-teal-500/5 p-3.5 shadow-sm">
+          <div>
+            <div className="flex items-center justify-between gap-2 text-emerald-800">
+              <span className="text-[11px] font-bold uppercase tracking-wide whitespace-nowrap">Saldo Kas Magati</span>
+              <Wallet size={16} className="shrink-0 text-emerald-600" />
+            </div>
+            <p className="mt-1.5 whitespace-nowrap text-lg font-extrabold tracking-tight tabular-nums text-slate-900 2xl:text-xl">
+              {formatRupiah(endingCash)}
+            </p>
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">{formatRupiah(initialCash)}</p>
-          <div className="mt-2 flex items-center justify-between border-t border-emerald-200/60 pt-2 text-[11px] text-slate-600">
-            <span>Saldo Akhir Kas Realtime:</span>
-            <span className="font-bold text-emerald-700">{formatRupiah(endingCash)}</span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-500/10 to-indigo-500/5 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-sky-800">
-            <span className="text-xs font-bold uppercase tracking-wider">Saldo Awal Stok Barang</span>
-            <Boxes size={18} className="text-sky-600" />
-          </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">{formatRupiah(initialStockValuation)}</p>
-          <div className="mt-2 flex items-center justify-between border-t border-sky-200/60 pt-2 text-[11px] text-slate-600">
-            <span>Volume awal persediaan:</span>
-            <span className="font-bold text-sky-700">{formatNumber(initialStockQty)} unit</span>
+          <div className="mt-2.5 space-y-1 border-t border-emerald-200/60 pt-2 text-[11px] text-slate-600">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate">Saldo Awal</span>
+              <span className="shrink-0 whitespace-nowrap font-bold text-slate-800">{formatRupiah(initialCash)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate">Uang Modal Bersih</span>
+              <span className="shrink-0 whitespace-nowrap font-bold text-sky-700">{formatRupiah(endingModal)}</span>
+            </div>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-500/10 to-purple-500/5 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-violet-800">
-            <span className="text-xs font-bold uppercase tracking-wider">Sisa Nilai Stok Terkini</span>
-            <ShoppingBag size={18} className="text-violet-600" />
+        <div className="flex flex-col justify-between rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-500/10 to-indigo-500/5 p-3.5 shadow-sm">
+          <div>
+            <div className="flex items-center justify-between gap-2 text-sky-800">
+              <span className="text-[11px] font-bold uppercase tracking-wide whitespace-nowrap">Saldo Awal Stok</span>
+              <Boxes size={16} className="shrink-0 text-sky-600" />
+            </div>
+            <p className="mt-1.5 whitespace-nowrap text-lg font-extrabold tracking-tight tabular-nums text-slate-900 2xl:text-xl">
+              {formatRupiah(initialStockValuation)}
+            </p>
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">{formatRupiah(currentStockValuation)}</p>
-          <div className="mt-2 flex items-center justify-between border-t border-violet-200/60 pt-2 text-[11px] text-slate-600">
-            <span>Sisa fisik realtime:</span>
-            <span className="font-bold text-violet-700">{formatNumber(currentTotalStockQty)} unit</span>
+          <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-sky-200/60 pt-2 text-[11px] text-slate-600">
+            <span className="truncate">Volume Awal</span>
+            <span className="shrink-0 whitespace-nowrap font-bold text-sky-700">{formatNumber(initialStockQty)} Pcs</span>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-500/10 to-pink-500/5 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-rose-800">
-            <span className="text-xs font-bold uppercase tracking-wider">Ambilan Rumah (Owner)</span>
-            <Home size={18} className="text-rose-600" />
+        <div className="flex flex-col justify-between rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-500/10 to-purple-500/5 p-3.5 shadow-sm">
+          <div>
+            <div className="flex items-center justify-between gap-2 text-violet-800">
+              <span className="text-[11px] font-bold uppercase tracking-wide whitespace-nowrap">Sisa Nilai Stok</span>
+              <ShoppingBag size={16} className="shrink-0 text-violet-600" />
+            </div>
+            <p className="mt-1.5 whitespace-nowrap text-lg font-extrabold tracking-tight tabular-nums text-slate-900 2xl:text-xl">
+              {formatRupiah(currentStockValuation)}
+            </p>
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">{formatRupiah(totalRumahCogs)}</p>
-          <div className="mt-2 flex items-center justify-between border-t border-rose-200/60 pt-2 text-[11px] text-slate-600">
-            <span>{rumahSales.length} transaksi ambilan</span>
-            <span className="font-bold text-rose-700">Masuk kas: {formatRupiah(totalRumahCashIn)}</span>
+          <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-violet-200/60 pt-2 text-[11px] text-slate-600">
+            <span className="truncate">Sisa Fisik</span>
+            <span className="shrink-0 whitespace-nowrap font-bold text-violet-700">{formatNumber(currentTotalStockQty)} Pcs</span>
+          </div>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-500/10 to-pink-500/5 p-3.5 shadow-sm">
+          <div>
+            <div className="flex items-center justify-between gap-2 text-rose-800">
+              <span className="text-[11px] font-bold uppercase tracking-wide whitespace-nowrap">Ambilan Rumah</span>
+              <Home size={16} className="shrink-0 text-rose-600" />
+            </div>
+            <p className="mt-1.5 whitespace-nowrap text-lg font-extrabold tracking-tight tabular-nums text-slate-900 2xl:text-xl">
+              {formatRupiah(totalRumahCogs)}
+            </p>
+          </div>
+          <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-rose-200/60 pt-2 text-[11px] text-slate-600">
+            <span className="truncate">{rumahSales.length} transaksi</span>
+            <span className="shrink-0 whitespace-nowrap font-bold text-rose-700">Kas: {formatRupiah(totalRumahCashIn)}</span>
           </div>
         </div>
       </div>
@@ -500,16 +590,16 @@ export default function Reports() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-2.5 text-right font-semibold text-slate-700">
+                      <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums font-semibold text-slate-700">
                         {formatNumber(product.qty)}
                       </td>
-                      <td className="px-3 py-2.5 text-right text-slate-600">
+                      <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
                         {formatRupiah(product.revenue)}
                       </td>
-                      <td className="px-3 py-2.5 text-right font-semibold text-emerald-700">
+                      <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums font-semibold text-emerald-700">
                         {formatRupiah(product.profit)}
                       </td>
-                      <td className="px-4 py-2.5 text-right text-[10px] font-semibold text-slate-500">
+                      <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-[10px] font-semibold text-slate-500">
                         {product.revenue > 0
                           ? `${((product.profit / product.revenue) * 100).toFixed(0)}%`
                           : '—'}
@@ -533,9 +623,9 @@ export default function Reports() {
                   const percent = paymentTotal > 0 ? (entry.value / paymentTotal) * 100 : 0
                   return (
                     <div key={entry.id}>
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-semibold text-slate-600">{paymentLabel(entry.id)}</span>
-                        <span className="text-slate-500">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="truncate font-semibold text-slate-600">{paymentLabel(entry.id)}</span>
+                        <span className="shrink-0 whitespace-nowrap tabular-nums text-slate-500">
                           {formatRupiah(entry.value)} · {percent.toFixed(0)}%
                         </span>
                       </div>
@@ -583,7 +673,7 @@ export default function Reports() {
                           }}
                         />
                       </div>
-                      <p className="mt-0.5 text-[10px] text-slate-400">
+                      <p className="mt-0.5 whitespace-nowrap text-[10px] text-slate-400">
                         {entry.qty} item · {formatRupiah(entry.value)}
                       </p>
                     </div>
@@ -597,15 +687,15 @@ export default function Reports() {
 
       <Card className="p-4">
         <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-          <Badge tone="green">Omzet {formatRupiah(summary.gross)}</Badge>
-          <span>Termasuk pajak {formatRupiah(summary.tax)}</span>
+          <Badge tone="green" className="whitespace-nowrap">Omzet {formatRupiah(summary.gross)}</Badge>
+          <span className="whitespace-nowrap">Pajak {formatRupiah(summary.tax)}</span>
           <span className="hidden sm:inline">·</span>
-          <span>Ongkir {formatRupiah(summary.shipping || 0)}</span>
+          <span className="whitespace-nowrap">Ongkir {formatRupiah(summary.shipping || 0)}</span>
           <span className="hidden sm:inline">·</span>
-          <span>HPP {formatRupiah(summary.cogs)}</span>
+          <span className="whitespace-nowrap">HPP {formatRupiah(summary.cogs)}</span>
           <span className="hidden sm:inline">·</span>
-          <span>Diskon {formatRupiah(summary.discount)}</span>
-          <span className="ml-auto text-[10px] text-slate-400">
+          <span className="whitespace-nowrap">Diskon {formatRupiah(summary.discount)}</span>
+          <span className="ml-auto whitespace-nowrap text-[10px] text-slate-400">
             {filtered.length} transaksi · {PAYMENT_METHODS.length} metode pembayaran
           </span>
         </div>
