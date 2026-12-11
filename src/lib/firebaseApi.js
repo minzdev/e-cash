@@ -183,6 +183,7 @@ export async function createFinanceRecord(input) {
     salesFee: Number(input.salesFee) || 0,
     uangModal: Number(input.uangModal) || 0,
     tfSaldo: Number(input.tfSaldo) || 0,
+    ongkir: Number(input.ongkir) || 0,
     cashOut: Number(input.cashOut) || 0,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -201,6 +202,7 @@ export async function updateFinanceRecord(id, input) {
     salesFee: Number(input.salesFee) || 0,
     uangModal: Number(input.uangModal) || 0,
     tfSaldo: Number(input.tfSaldo) || 0,
+    ongkir: Number(input.ongkir) || 0,
     cashOut: Number(input.cashOut) || 0,
     updatedAt: serverTimestamp(),
   })
@@ -465,6 +467,7 @@ export async function createSale(input) {
       salesFee,
       uangModal,
       tfSaldo: 0,
+      ongkir: shipping,
       cashOut: 0,
       customerNote: displayCustomerNote,
       invoiceRef: invoiceNo,

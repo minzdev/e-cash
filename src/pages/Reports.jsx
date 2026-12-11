@@ -225,6 +225,7 @@ export default function Reports() {
     try {
       await exportFinanceTemplateExcel({
         records: financeRecords,
+        sales,
         settings,
         period: settings?.reportPeriod || `BULAN ${formatDate(`${range.from}T00:00:00`, 'MMMM yyyy').toUpperCase()}`,
         productTitle: settings?.reportProductTitle || settings?.storeName || 'LAPORAN KEUANGAN',

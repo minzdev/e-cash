@@ -65,6 +65,7 @@ const BLACK_TOTAL_BORDER = {
  */
 export async function exportFinanceTemplateExcel({
   records = [],
+  sales = [],
   settings = {},
   period = '',
   productTitle = '',
@@ -74,6 +75,10 @@ export async function exportFinanceTemplateExcel({
   const reportPeriod = period || settings?.reportPeriod || formatDate(new Date(), 'MMMM yyyy').toUpperCase()
   const initialCash = Number(settings?.initialCash ?? 0)
   const initialStockPcs = Number(settings?.initialStockPcs ?? 0)
+  const salesShippingMap = {}
+  ;(sales || []).forEach((s) => {
+    if (s?.id && Number(s.shipping) > 0) salesShippingMap[s.id] = Number(s.shipping)
+  })
 
   const workbook = new ExcelJS.Workbook()
   workbook.creator = 'E-Cash'
@@ -95,13 +100,14 @@ export async function exportFinanceTemplateExcel({
     { key: 'magati', width: 16 },    // H: Pendapatan Magati
     { key: 'modal', width: 14 },     // I: Uang Modal
     { key: 'tfSaldo', width: 14 },   // J: TF Saldo
-    { key: 'cashOut', width: 16 },   // K: Kas Keluar / Operasional
-    { key: 'saldoKas', width: 16 },  // L: SALDO
-    { key: 'pelanggan', width: 24 }, // M: Keterangan Pelanggan
+    { key: 'ongkir', width: 14 },    // K: Ongkir (Keluar)
+    { key: 'cashOut', width: 16 },   // L: Kas Keluar / Operasional
+    { key: 'saldoKas', width: 16 },  // M: SALDO
+    { key: 'pelanggan', width: 24 }, // N: Keterangan Pelanggan
   ]
 
   // 1. JUDUL LAPORAN (Baris 1)
-  sheet.mergeCells('A1:M1')
+  sheet.mergeCells('A1:N1')
   const title1 = sheet.getCell('A1')
   title1.value = `LAPORAN SALDO DAN KELUAR MASUK ${titleProduct.toUpperCase()}`
   title1.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FF000000' } }
@@ -109,7 +115,7 @@ export async function exportFinanceTemplateExcel({
   sheet.getRow(1).height = 28
 
   // 2. SUBJUDUL PERIODE (Baris 2)
-  sheet.mergeCells('A2:M2')
+  sheet.mergeCells('A2:N2')
   const title2 = sheet.getCell('A2')
   title2.value = reportPeriod.toUpperCase()
   title2.font = { name: 'Calibri', size: 12, bold: true, color: { argb: 'FF000000' } }
@@ -140,21 +146,22 @@ export async function exportFinanceTemplateExcel({
   sheet.getCell('F4').value = 'Saldo'
   sheet.getCell('F5').value = 'Pcs'
 
-  // Transaksi Grup: G4:K4
-  sheet.mergeCells('G4:K4')
+  // Transaksi Grup: G4:L4
+  sheet.mergeCells('G4:L4')
   sheet.getCell('G4').value = 'Transaksi'
 
   sheet.getCell('G5').value = 'OMZET'
   sheet.getCell('H5').value = 'Pendapatan\nMagati'
   sheet.getCell('I5').value = 'Uang Modal'
   sheet.getCell('J5').value = 'TF Saldo'
-  sheet.getCell('K5').value = 'Kas Keluar /\nOperasional'
-
-  sheet.mergeCells('L4:L5')
-  sheet.getCell('L4').value = 'SALDO'
+  sheet.getCell('K5').value = 'Ongkir\n(Keluar)'
+  sheet.getCell('L5').value = 'Kas Keluar /\nOperasional'
 
   sheet.mergeCells('M4:M5')
-  sheet.getCell('M4').value = 'Keterangan Pelanggan'
+  sheet.getCell('M4').value = 'SALDO'
+
+  sheet.mergeCells('N4:N5')
+  sheet.getCell('N4').value = 'Keterangan Pelanggan'
 
   // Format styling seluruh sel header di baris 4 dan 5
   const HEADER_FILL = {
@@ -166,7 +173,7 @@ export async function exportFinanceTemplateExcel({
   for (let r = 4; r <= 5; r += 1) {
     const row = sheet.getRow(r)
     row.height = r === 5 ? 26 : 20
-    for (let c = 1; c <= 13; c += 1) {
+    for (let c = 1; c <= 14; c += 1) {
       const cell = row.getCell(c)
       cell.fill = HEADER_FILL
       cell.border = BLACK_THIN_BORDER
@@ -182,20 +189,20 @@ export async function exportFinanceTemplateExcel({
   saldoAwalLabel.font = { name: 'Calibri', size: 11, bold: true }
   saldoAwalLabel.alignment = { vertical: 'middle', horizontal: 'center' }
 
-  // Set nilai saldo awal di kolom F (Pcs) dan Kolom L (SALDO Kas)
+  // Set nilai saldo awal di kolom F (Pcs) dan Kolom M (SALDO Kas)
   sheet.getCell('F6').value = initialStockPcs
   sheet.getCell('F6').font = { name: 'Calibri', size: 11, bold: true }
   sheet.getCell('F6').alignment = { vertical: 'middle', horizontal: 'center' }
   sheet.getCell('F6').numFmt = '#,##0'
 
-  sheet.getCell('L6').value = initialCash
-  sheet.getCell('L6').font = { name: 'Calibri', size: 11, bold: true }
-  sheet.getCell('L6').alignment = { vertical: 'middle', horizontal: 'right' }
-  sheet.getCell('L6').numFmt = '#,##0'
+  sheet.getCell('M6').value = initialCash
+  sheet.getCell('M6').font = { name: 'Calibri', size: 11, bold: true }
+  sheet.getCell('M6').alignment = { vertical: 'middle', horizontal: 'right' }
+  sheet.getCell('M6').numFmt = '#,##0'
 
   const row6 = sheet.getRow(6)
   row6.height = 24
-  for (let c = 1; c <= 13; c += 1) {
+  for (let c = 1; c <= 14; c += 1) {
     const cell = row6.getCell(c)
     cell.border = BLACK_THIN_BORDER
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEBF1F5' } }
@@ -211,6 +218,7 @@ export async function exportFinanceTemplateExcel({
   let sumMagati = 0
   let sumModal = 0
   let sumTfSaldo = 0
+  let sumOngkir = 0
   let sumCashOut = 0
 
   records.forEach((rec, idx) => {
@@ -230,18 +238,21 @@ export async function exportFinanceTemplateExcel({
     const mag = Number(rec.magatiFee) || 0
     const mod = Number(rec.uangModal) || 0
     const tf = Number(rec.tfSaldo) || 0
+    const ongk = rec.ongkir !== undefined
+      ? (Number(rec.ongkir) || 0)
+      : (rec.sourceId ? (salesShippingMap[rec.sourceId] || 0) : 0)
     const outKas = Number(rec.cashOut) || 0
 
     // Hitung running balance
     currentStock = currentStock + inD - outD
     
-    // Perhitungan kas: sesuai template user, kas bertambah dengan fee magati dan tf saldo, atau omzet dikurangi pengeluaran operasional
+    // Perhitungan kas: sesuai template user, kas bertambah dengan fee magati dan tf saldo, atau omzet dikurangi pengeluaran operasional & ongkir
     if (mag > 0) {
-      currentCash += mag + tf - outKas
+      currentCash += mag + tf - outKas - ongk
     } else if (omz > 0 && !isRumah) {
-      currentCash += omz + tf - outKas
+      currentCash += omz + tf - outKas - ongk
     } else {
-      currentCash += tf - outKas
+      currentCash += tf - outKas - ongk
     }
 
     sumInDus += inD
@@ -250,6 +261,7 @@ export async function exportFinanceTemplateExcel({
     sumMagati += mag
     sumModal += mod
     sumTfSaldo += tf
+    sumOngkir += ongk
     sumCashOut += outKas
 
     // Format tanggal
@@ -272,12 +284,13 @@ export async function exportFinanceTemplateExcel({
     row.getCell(8).value = mag > 0 ? mag : ''
     row.getCell(9).value = mod > 0 ? mod : ''
     row.getCell(10).value = tf > 0 ? tf : ''
-    row.getCell(11).value = outKas > 0 ? -outKas : ''
-    row.getCell(12).value = currentCash
-    row.getCell(13).value = rec.customerNote || (rec.type === 'rumah' ? 'Rumah' : '-')
+    row.getCell(11).value = ongk > 0 ? -ongk : ''
+    row.getCell(12).value = outKas > 0 ? -outKas : ''
+    row.getCell(13).value = currentCash
+    row.getCell(14).value = rec.customerNote || (rec.type === 'rumah' ? 'Rumah' : '-')
 
     // Border & format angka
-    for (let c = 1; c <= 13; c += 1) {
+    for (let c = 1; c <= 14; c += 1) {
       const cell = row.getCell(c)
       cell.border = BLACK_THIN_BORDER
       cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF000000' } }
@@ -285,11 +298,11 @@ export async function exportFinanceTemplateExcel({
       if (c === 1 || c === 2 || c === 4 || c === 5 || c === 6) {
         cell.alignment = { vertical: 'middle', horizontal: 'center' }
         if (c >= 4 && c <= 6 && typeof cell.value === 'number') cell.numFmt = '#,##0'
-      } else if (c >= 7 && c <= 12) {
+      } else if (c >= 7 && c <= 13) {
         cell.alignment = { vertical: 'middle', horizontal: 'right' }
         if (typeof cell.value === 'number') cell.numFmt = '#,##0'
-        if (c === 11 && typeof cell.value === 'number') {
-          cell.font = { name: 'Calibri', size: 10, color: { argb: 'FFDC2626' } } // Warna merah untuk kas keluar
+        if ((c === 11 || c === 12) && typeof cell.value === 'number') {
+          cell.font = { name: 'Calibri', size: 10, color: { argb: 'FFDC2626' } } // Warna merah untuk ongkir & kas keluar
         }
       } else {
         cell.alignment = { vertical: 'middle', horizontal: 'left' }
@@ -315,11 +328,12 @@ export async function exportFinanceTemplateExcel({
   footerRow.getCell(8).value = sumMagati
   footerRow.getCell(9).value = sumModal > 0 ? sumModal : '-'
   footerRow.getCell(10).value = sumTfSaldo > 0 ? sumTfSaldo : ''
-  footerRow.getCell(11).value = sumCashOut > 0 ? -sumCashOut : ''
-  footerRow.getCell(12).value = currentCash // Saldo Akhir Kas
-  footerRow.getCell(13).value = ''
+  footerRow.getCell(11).value = sumOngkir > 0 ? -sumOngkir : ''
+  footerRow.getCell(12).value = sumCashOut > 0 ? -sumCashOut : ''
+  footerRow.getCell(13).value = currentCash // Saldo Akhir Kas
+  footerRow.getCell(14).value = ''
 
-  for (let c = 1; c <= 13; c += 1) {
+  for (let c = 1; c <= 14; c += 1) {
     const cell = footerRow.getCell(c)
     cell.border = BLACK_TOTAL_BORDER
     cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF000000' } }
@@ -327,10 +341,10 @@ export async function exportFinanceTemplateExcel({
     if (c === 1 || c === 4 || c === 5 || c === 6) {
       cell.alignment = { vertical: 'middle', horizontal: 'center' }
       if (typeof cell.value === 'number') cell.numFmt = '#,##0'
-    } else if (c >= 7 && c <= 12) {
+    } else if (c >= 7 && c <= 13) {
       cell.alignment = { vertical: 'middle', horizontal: 'right' }
       if (typeof cell.value === 'number') cell.numFmt = '#,##0'
-      if (c === 11 && typeof cell.value === 'number') {
+      if ((c === 11 || c === 12) && typeof cell.value === 'number') {
         cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFDC2626' } }
       }
     } else {
