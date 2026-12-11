@@ -663,22 +663,22 @@ export default function Finance() {
                 <th className="border border-slate-300 px-2 py-1 text-center w-16">Out</th>
                 <th className="border border-slate-300 px-2 py-1 text-center w-20">Saldo</th>
                 <th colSpan={8} className="border border-slate-300 px-2 py-1 text-center">Transaksi</th>
-                <th rowSpan={2} className="border border-slate-300 px-3 py-2.5 text-right w-28">SALDO</th>
-                <th rowSpan={2} className="border border-slate-300 px-3 py-2.5 text-left min-w-[150px]">Keterangan Pelanggan</th>
+                <th rowSpan={2} className="border border-slate-300 px-3 py-2.5 text-right whitespace-nowrap w-28">SALDO</th>
+                <th rowSpan={2} className="border border-slate-300 px-3 py-2.5 text-left min-w-[140px]">Pelanggan</th>
                 <th rowSpan={2} className="border border-slate-300 px-2 py-2.5 text-center w-20">Aksi</th>
               </tr>
               <tr className="border-b border-slate-300 bg-[#D9E1F2] text-slate-900 font-bold">
                 <th className="border border-slate-300 px-2 py-1 text-center">Dus</th>
                 <th className="border border-slate-300 px-2 py-1 text-center">Dus</th>
                 <th className="border border-slate-300 px-2 py-1 text-center">Pcs</th>
-                <th className="border border-slate-300 px-3 py-1 text-right w-28">OMZET</th>
-                <th className="border border-slate-300 px-3 py-1 text-right w-28">Pendapatan Magati</th>
-                <th className="border border-slate-300 px-3 py-1 text-right w-28 text-emerald-800">Fee Pembawa / Sales</th>
-                <th className="border border-slate-300 px-3 py-1 text-right w-24">Uang Modal</th>
-                <th className="border border-slate-300 px-3 py-1 text-right w-24">TF Saldo</th>
-                <th className="border border-slate-300 px-3 py-1 text-right w-24 text-emerald-800">Ongkir (Masuk)</th>
-                <th className="border border-slate-300 px-3 py-1 text-right w-24 text-rose-700">Ongkir (Keluar)</th>
-                <th className="border border-slate-300 px-3 py-1 text-right w-28 text-rose-700">Kas Keluar / Operasional</th>
+                <th className="border border-slate-300 px-3 py-1 text-right whitespace-nowrap w-24">OMZET</th>
+                <th className="border border-slate-300 px-3 py-1 text-right whitespace-nowrap w-24">Fee Magati</th>
+                <th className="border border-slate-300 px-3 py-1 text-right whitespace-nowrap w-28 text-emerald-800">Fee Sales</th>
+                <th className="border border-slate-300 px-3 py-1 text-right whitespace-nowrap w-24">Uang Modal</th>
+                <th className="border border-slate-300 px-3 py-1 text-right whitespace-nowrap w-20">TF Saldo</th>
+                <th className="border border-slate-300 px-3 py-1 text-right whitespace-nowrap w-24 text-emerald-800">Ongkir Masuk</th>
+                <th className="border border-slate-300 px-3 py-1 text-right whitespace-nowrap w-24 text-rose-700">Ongkir Keluar</th>
+                <th className="border border-slate-300 px-3 py-1 text-right whitespace-nowrap w-28 text-rose-700">Kas Keluar / Ops</th>
               </tr>
             </thead>
 
@@ -774,13 +774,13 @@ export default function Finance() {
                       <td className="border border-slate-200 px-2 py-2 text-center font-extrabold text-sky-700">
                         {row.runningStock}
                       </td>
-                      <td className="border border-slate-200 px-3 py-2 text-right font-medium text-slate-800">
+                      <td className="border border-slate-200 px-3 py-2 text-right font-medium whitespace-nowrap tabular-nums text-slate-800">
                         {row.omzet > 0 ? formatNumber(row.omzet) : '-'}
                       </td>
-                      <td className="border border-slate-200 px-3 py-2 text-right font-bold text-amber-700">
+                      <td className="border border-slate-200 px-3 py-2 text-right font-bold whitespace-nowrap tabular-nums text-amber-700">
                         {row.magatiFee > 0 ? formatNumber(row.magatiFee) : ''}
                       </td>
-                      <td className="border border-slate-200 px-3 py-2 text-right">
+                      <td className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap tabular-nums">
                         {row.salesFee > 0 ? (
                           <div>
                             <span className="font-bold text-emerald-700">{formatNumber(row.salesFee)}</span>
@@ -794,22 +794,22 @@ export default function Finance() {
                           <span className="font-normal text-slate-400">-</span>
                         )}
                       </td>
-                      <td className="border border-slate-200 px-3 py-2 text-right">
+                      <td className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap tabular-nums">
                         {row.uangModal > 0 ? (
                           <span className="font-semibold text-slate-800">{formatNumber(row.uangModal)}</span>
                         ) : (
                           <span className="font-normal text-slate-400">-</span>
                         )}
                       </td>
-                      <td className="border border-slate-200 px-3 py-2 text-right font-bold text-emerald-700">
+                      <td className="border border-slate-200 px-3 py-2 text-right font-bold whitespace-nowrap tabular-nums text-emerald-700">
                         {row.tfSaldo > 0 ? formatNumber(row.tfSaldo) : ''}
                       </td>
-                      <td className="border border-slate-200 px-3 py-2 text-right font-bold text-emerald-700">
+                      <td className="border border-slate-200 px-3 py-2 text-right font-bold whitespace-nowrap tabular-nums text-emerald-700">
                         {row.ongkirIn > 0 ? (
                           <span>+{formatNumber(row.ongkirIn)}</span>
                         ) : ''}
                       </td>
-                      <td className="border border-slate-200 px-3 py-2 text-right font-bold text-rose-600">
+                      <td className="border border-slate-200 px-3 py-2 text-right font-bold whitespace-nowrap tabular-nums text-rose-600">
                         {row.ongkir > 0 ? (
                           <span>-{formatNumber(row.ongkir)}</span>
                         ) : ''}
@@ -927,50 +927,50 @@ export default function Finance() {
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-base font-extrabold text-slate-900">
-              Rincian Aliran Omzet: Saldo Magati, Fee Sales &amp; Uang Modal (Admin)
+              Rincian Saldo Magati, Fee Sales &amp; Uang Modal
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Pemetaan aliran dana dari Omzet: Fee Magati masuk Saldo Magati, Fee Pembawa/Sales tercatat per pembawa, Uang Modal dari Tunai (dan dipotong Fee Magati untuk Transfer Owner), serta Ongkir/Operasional masuk pengeluaran.
+              Tunai mengisi Saldo Magati &amp; Modal; Transfer Owner memotong Uang Modal sebesar Fee Magati.
             </p>
           </div>
           <div className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs shrink-0">
             <button
               type="button"
               onClick={() => setBucketFilter('all')}
-              className={`rounded-lg px-3 py-1.5 font-bold transition ${
+              className={`whitespace-nowrap rounded-lg px-3 py-1.5 font-bold transition ${
                 bucketFilter === 'all'
                   ? 'bg-slate-900 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Semua Aliran
+              Semua
             </button>
             <button
               type="button"
               onClick={() => setBucketFilter('magati')}
-              className={`rounded-lg px-3 py-1.5 font-bold transition ${
+              className={`whitespace-nowrap rounded-lg px-3 py-1.5 font-bold transition ${
                 bucketFilter === 'magati'
                   ? 'bg-amber-600 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Uang Saldo Magati
+              Saldo Magati
             </button>
             <button
               type="button"
               onClick={() => setBucketFilter('sales')}
-              className={`rounded-lg px-3 py-1.5 font-bold transition ${
+              className={`whitespace-nowrap rounded-lg px-3 py-1.5 font-bold transition ${
                 bucketFilter === 'sales'
                   ? 'bg-emerald-700 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Fee Pembawa / Sales
+              Fee Sales
             </button>
             <button
               type="button"
               onClick={() => setBucketFilter('modal')}
-              className={`rounded-lg px-3 py-1.5 font-bold transition ${
+              className={`whitespace-nowrap rounded-lg px-3 py-1.5 font-bold transition ${
                 bucketFilter === 'modal'
                   ? 'bg-sky-700 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -983,81 +983,87 @@ export default function Finance() {
 
         {/* 4 Kartu Ringkasan Aliran Dana */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-500/10 to-orange-500/5 p-4">
-            <div className="flex items-center justify-between text-amber-900">
-              <span className="text-[11px] font-bold uppercase tracking-wider">Uang Saldo Magati</span>
-              <TrendingUp size={16} className="text-amber-600" />
+          <div className="flex flex-col justify-between rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-500/10 to-orange-500/5 p-3.5">
+            <div>
+              <div className="flex items-center justify-between gap-2 text-amber-900">
+                <span className="text-[11px] font-bold uppercase tracking-wide whitespace-nowrap">Uang Saldo Magati</span>
+                <TrendingUp size={15} className="shrink-0 text-amber-600" />
+              </div>
+              <p className="mt-1.5 whitespace-nowrap text-lg font-extrabold tabular-nums text-slate-900 2xl:text-xl">
+                {formatRupiah(endingCash)}
+              </p>
             </div>
-            <p className="mt-1.5 text-xl font-extrabold tabular-nums text-slate-900">
-              {formatRupiah(endingCash)}
-            </p>
             <div className="mt-2.5 space-y-1 border-t border-amber-200/70 pt-2 text-[11px] text-slate-600">
-              <div className="flex justify-between">
-                <span>Saldo Awal + TF Saldo</span>
-                <span className="font-semibold text-slate-800">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate">Saldo Awal + TF</span>
+                <span className="shrink-0 whitespace-nowrap font-semibold text-slate-800">
                   {formatRupiah((Number(settings?.initialCash) || 0) + totals.tfSaldo)}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span>Fee Magati (Tunai {formatNumber(totals.tunaiMagati)} + TF {formatNumber(totals.transferMagatiCut)})</span>
-                <span className="font-bold text-amber-700">+{formatRupiah(totals.magati)}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate">Fee Magati</span>
+                <span className="shrink-0 whitespace-nowrap font-bold text-amber-700">+{formatRupiah(totals.magati)}</span>
               </div>
               {totals.ongkirIn > 0 ? (
-                <div className="flex justify-between">
-                  <span>Ongkir Masuk (Dari Omzet)</span>
-                  <span className="font-bold text-emerald-700">+{formatRupiah(totals.ongkirIn)}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate">Ongkir Masuk</span>
+                  <span className="shrink-0 whitespace-nowrap font-bold text-emerald-700">+{formatRupiah(totals.ongkirIn)}</span>
                 </div>
               ) : null}
-              <div className="flex justify-between">
-                <span>Keluar (Ongkir + Operasional)</span>
-                <span className="font-bold text-rose-600">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate">Keluar (Ongkir &amp; Ops)</span>
+                <span className="shrink-0 whitespace-nowrap font-bold text-rose-600">
                   -{formatRupiah(totals.ongkir + totals.cashOut)}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-500/10 to-green-500/5 p-4">
-            <div className="flex items-center justify-between text-emerald-900">
-              <span className="text-[11px] font-bold uppercase tracking-wider">Fee Pembawa / Sales</span>
-              <User size={16} className="text-emerald-600" />
-            </div>
-            <p className="mt-1.5 text-xl font-extrabold tabular-nums text-emerald-800">
-              {formatRupiah(totals.salesFee)}
-            </p>
-            <div className="mt-2.5 space-y-1 border-t border-emerald-200/70 pt-2 text-[11px] text-slate-600">
-              <div className="flex justify-between">
-                <span>Total Komisi Sales</span>
-                <span className="font-bold text-emerald-700">{formatRupiah(totals.salesFee)}</span>
+          <div className="flex flex-col justify-between rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-500/10 to-green-500/5 p-3.5">
+            <div>
+              <div className="flex items-center justify-between gap-2 text-emerald-900">
+                <span className="text-[11px] font-bold uppercase tracking-wide whitespace-nowrap">Fee Pembawa / Sales</span>
+                <User size={15} className="shrink-0 text-emerald-600" />
               </div>
-              <div className="flex justify-between">
-                <span>Total Pengeluaran Ongkir</span>
-                <span className="font-bold text-rose-600">{formatRupiah(totals.ongkir)}</span>
+              <p className="mt-1.5 whitespace-nowrap text-lg font-extrabold tabular-nums text-emerald-800 2xl:text-xl">
+                {formatRupiah(totals.salesFee)}
+              </p>
+            </div>
+            <div className="mt-2.5 space-y-1 border-t border-emerald-200/70 pt-2 text-[11px] text-slate-600">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate">Komisi Sales</span>
+                <span className="shrink-0 whitespace-nowrap font-bold text-emerald-700">{formatRupiah(totals.salesFee)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate">Ongkir Keluar</span>
+                <span className="shrink-0 whitespace-nowrap font-bold text-rose-600">{formatRupiah(totals.ongkir)}</span>
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-500/10 to-indigo-500/5 p-4">
-            <div className="flex items-center justify-between text-sky-900">
-              <span className="text-[11px] font-bold uppercase tracking-wider">Uang Modal Bersih (Di Admin)</span>
-              <Banknote size={16} className="text-sky-600" />
-            </div>
-            <p className={`mt-1.5 text-xl font-extrabold tabular-nums ${endingModal < 0 ? 'text-rose-700' : 'text-slate-900'}`}>
-              {formatRupiah(endingModal)}
-            </p>
-            <div className="mt-2.5 space-y-1 border-t border-sky-200/70 pt-2 text-[11px] text-slate-600">
-              <div className="flex justify-between">
-                <span>Uang Modal Masuk (Tunai)</span>
-                <span className="font-bold text-emerald-700">+{formatRupiah(totals.modal)}</span>
+          <div className="flex flex-col justify-between rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-500/10 to-indigo-500/5 p-3.5">
+            <div>
+              <div className="flex items-center justify-between gap-2 text-sky-900">
+                <span className="text-[11px] font-bold uppercase tracking-wide whitespace-nowrap">Uang Modal Bersih</span>
+                <Banknote size={15} className="shrink-0 text-sky-600" />
               </div>
-              <div className="flex justify-between">
-                <span>Potong Fee Magati (Transfer Owner)</span>
-                <span className="font-bold text-rose-600">-{formatRupiah(totals.transferMagatiCut)}</span>
+              <p className={`mt-1.5 whitespace-nowrap text-lg font-extrabold tabular-nums 2xl:text-xl ${endingModal < 0 ? 'text-rose-700' : 'text-slate-900'}`}>
+                {formatRupiah(endingModal)}
+              </p>
+            </div>
+            <div className="mt-2.5 space-y-1 border-t border-sky-200/70 pt-2 text-[11px] text-slate-600">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate">Modal Tunai</span>
+                <span className="shrink-0 whitespace-nowrap font-bold text-emerald-700">+{formatRupiah(totals.modal)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate">Potong Magati (TF)</span>
+                <span className="shrink-0 whitespace-nowrap font-bold text-rose-600">-{formatRupiah(totals.transferMagatiCut)}</span>
               </div>
               {totals.cashOmzetSelisih > totals.modal ? (
-                <div className="flex justify-between text-[10px] text-slate-500">
-                  <span>Selisih Omzet Tunai (incl. Margin/Sales)</span>
-                  <span className="font-semibold text-slate-700">
+                <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500">
+                  <span className="truncate">Selisih Omzet Tunai</span>
+                  <span className="shrink-0 whitespace-nowrap font-semibold text-slate-700">
                     {formatRupiah(totals.cashOmzetSelisih - totals.transferMagatiCut)}
                   </span>
                 </div>
@@ -1065,26 +1071,28 @@ export default function Finance() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-100 to-slate-50 p-4">
-            <div className="flex items-center justify-between text-slate-900">
-              <span className="text-[11px] font-bold uppercase tracking-wider">Total Kas + Modal Di Admin</span>
-              <Wallet size={16} className="text-slate-700" />
+          <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-100 to-slate-50 p-3.5">
+            <div>
+              <div className="flex items-center justify-between gap-2 text-slate-900">
+                <span className="text-[11px] font-bold uppercase tracking-wide whitespace-nowrap">Total Kas + Modal</span>
+                <Wallet size={15} className="shrink-0 text-slate-700" />
+              </div>
+              <p className="mt-1.5 whitespace-nowrap text-lg font-extrabold tabular-nums text-slate-900 2xl:text-xl">
+                {formatRupiah(endingCash + endingModal)}
+              </p>
             </div>
-            <p className="mt-1.5 text-xl font-extrabold tabular-nums text-slate-900">
-              {formatRupiah(endingCash + endingModal)}
-            </p>
             <div className="mt-2.5 space-y-1 border-t border-slate-200 pt-2 text-[11px] text-slate-600">
-              <div className="flex justify-between">
-                <span>Saldo Magati Akhir</span>
-                <span className="font-bold text-amber-700">{formatRupiah(endingCash)}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate">Saldo Magati</span>
+                <span className="shrink-0 whitespace-nowrap font-bold text-amber-700">{formatRupiah(endingCash)}</span>
               </div>
-              <div className="flex justify-between">
-                <span>Saldo Uang Modal Bersih</span>
-                <span className="font-bold text-sky-700">{formatRupiah(endingModal)}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate">Uang Modal Bersih</span>
+                <span className="shrink-0 whitespace-nowrap font-bold text-sky-700">{formatRupiah(endingModal)}</span>
               </div>
-              <div className="flex justify-between text-[10px] text-slate-500">
-                <span>Total Omzet Tercatat</span>
-                <span className="font-bold text-slate-800">{formatRupiah(totals.omzet)}</span>
+              <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500">
+                <span className="truncate">Total Omzet</span>
+                <span className="shrink-0 whitespace-nowrap font-bold text-slate-800">{formatRupiah(totals.omzet)}</span>
               </div>
             </div>
           </div>
@@ -1092,29 +1100,29 @@ export default function Finance() {
 
         {/* Tabel Rincian Arus Dana Saldo Magati, Fee Sales & Uang Modal */}
         <div className="overflow-x-auto rounded-xl border border-slate-200">
-          <table className="w-full min-w-[860px] border-collapse text-xs">
+          <table className="w-full min-w-[820px] border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-300 bg-slate-100 text-slate-800 font-bold">
                 <th className="border border-slate-200 px-2.5 py-2 text-center w-10">NO</th>
-                <th className="border border-slate-200 px-3 py-2 text-center w-24">TGL</th>
-                <th className="border border-slate-200 px-3 py-2 text-left">TRANSAKSI / KETERANGAN</th>
-                <th className="border border-slate-200 px-3 py-2 text-left">ARUS DANA</th>
+                <th className="border border-slate-200 px-3 py-2 text-center whitespace-nowrap w-24">TGL</th>
+                <th className="border border-slate-200 px-3 py-2 text-left whitespace-nowrap">KETERANGAN</th>
+                <th className="border border-slate-200 px-3 py-2 text-left whitespace-nowrap">ARUS DANA</th>
                 {bucketFilter === 'sales' ? (
-                  <th className="border border-slate-200 px-3 py-2 text-right text-slate-700">OMZET</th>
+                  <th className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap text-slate-700">OMZET</th>
                 ) : null}
                 {bucketFilter !== 'modal' && bucketFilter !== 'sales' ? (
                   <>
-                    <th className="border border-slate-200 px-3 py-2 text-right text-amber-800">Mutasi Saldo Magati</th>
-                    <th className="border border-slate-200 px-3 py-2 text-right text-amber-900 bg-amber-50/70">Saldo Magati</th>
+                    <th className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap text-amber-800">Mutasi Magati</th>
+                    <th className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap text-amber-900 bg-amber-50/70">Saldo Magati</th>
                   </>
                 ) : null}
                 {bucketFilter === 'all' || bucketFilter === 'sales' ? (
-                  <th className="border border-slate-200 px-3 py-2 text-right text-emerald-800 bg-emerald-50/60">Fee Pembawa / Sales</th>
+                  <th className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap text-emerald-800 bg-emerald-50/60">Fee Sales</th>
                 ) : null}
                 {bucketFilter !== 'magati' && bucketFilter !== 'sales' ? (
                   <>
-                    <th className="border border-slate-200 px-3 py-2 text-right text-sky-800">Mutasi Uang Modal</th>
-                    <th className="border border-slate-200 px-3 py-2 text-right text-sky-900 bg-sky-50/70">Saldo Uang Modal</th>
+                    <th className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap text-sky-800">Mutasi Modal</th>
+                    <th className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap text-sky-900 bg-sky-50/70">Saldo Modal</th>
                   </>
                 ) : null}
               </tr>
@@ -1123,23 +1131,23 @@ export default function Finance() {
               <tr className="border-b border-slate-200 bg-slate-50/80 font-bold text-slate-700">
                 <td colSpan={4} className="border border-slate-200 px-3 py-2 text-center">SALDO AWAL</td>
                 {bucketFilter === 'sales' ? (
-                  <td className="border border-slate-200 px-3 py-2 text-right text-slate-400">-</td>
+                  <td className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap text-slate-400">-</td>
                 ) : null}
                 {bucketFilter !== 'modal' && bucketFilter !== 'sales' ? (
                   <>
-                    <td className="border border-slate-200 px-3 py-2 text-right text-slate-400">-</td>
-                    <td className="border border-slate-200 px-3 py-2 text-right font-extrabold text-amber-800 bg-amber-50/40">
+                    <td className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap text-slate-400">-</td>
+                    <td className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap font-extrabold text-amber-800 bg-amber-50/40">
                       {formatNumber(settings?.initialCash ?? 0)}
                     </td>
                   </>
                 ) : null}
                 {bucketFilter === 'all' || bucketFilter === 'sales' ? (
-                  <td className="border border-slate-200 px-3 py-2 text-right text-slate-400 bg-emerald-50/30">-</td>
+                  <td className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap text-slate-400 bg-emerald-50/30">-</td>
                 ) : null}
                 {bucketFilter !== 'magati' && bucketFilter !== 'sales' ? (
                   <>
-                    <td className="border border-slate-200 px-3 py-2 text-right text-slate-400">-</td>
-                    <td className="border border-slate-200 px-3 py-2 text-right font-extrabold text-sky-800 bg-sky-50/40">0</td>
+                    <td className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap text-slate-400">-</td>
+                    <td className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap font-extrabold text-sky-800 bg-sky-50/40">0</td>
                   </>
                 ) : null}
               </tr>
@@ -1148,17 +1156,17 @@ export default function Finance() {
                 bucketRows.map((row) => {
                   let flowLabel = 'Mutasi Kas / Stok'
                   if (row.isRumah) {
-                    flowLabel = 'Rumah (Owner) · Hanya catat stok & transaksi (Rp 0 kas/modal)'
+                    flowLabel = 'Ambilan Owner (Non-Kas)'
                   } else if (row.isTransferTx && row.transferModalCut > 0) {
-                    flowLabel = `Transfer ke Owner · Uang Modal dipotong fee Magati (-${formatNumber(row.transferModalCut)})`
+                    flowLabel = `Transfer → Modal -${formatNumber(row.transferModalCut)}`
                   } else if (row.isTunaiTx) {
                     flowLabel = (row.ongkirIn > 0 || row.ongkir > 0)
-                      ? `Tunai ke Admin · Modal & Fee Magati masuk, Ongkir (+${formatNumber(row.ongkirIn)} / -${formatNumber(row.ongkir)})`
-                      : 'Tunai ke Admin · Masuk Uang Modal & Fee Magati'
+                      ? `Tunai → Modal + Magati (Ongkir ${formatNumber(row.ongkirIn)})`
+                      : 'Tunai → Modal + Magati'
                   } else if (row.cashOut > 0) {
-                    flowLabel = 'Kas Keluar / Operasional · Mengurangi Saldo Magati'
+                    flowLabel = 'Operasional (Kas Keluar)'
                   } else if (row.tfSaldo > 0) {
-                    flowLabel = 'TF Saldo · Menambah Saldo Magati'
+                    flowLabel = 'Setoran TF Saldo'
                   }
 
                   return (
@@ -1171,24 +1179,24 @@ export default function Finance() {
                           {row.isRumah ? (
                             <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[9px] font-bold text-rose-700">Rumah</span>
                           ) : row.isTransferTx ? (
-                            <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[9px] font-bold text-sky-700">Transfer (Owner)</span>
+                            <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[9px] font-bold text-sky-700">Transfer</span>
                           ) : row.isTunaiTx ? (
-                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">Tunai (Admin)</span>
+                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">Tunai</span>
                           ) : null}
                         </div>
                         {row.customerNote ? (
                           <span className="block text-[10px] text-slate-500">{row.customerNote}</span>
                         ) : null}
                       </td>
-                      <td className="border border-slate-200 px-3 py-2 text-[11px] text-slate-600">{flowLabel}</td>
+                      <td className="border border-slate-200 px-3 py-2 whitespace-nowrap text-[11px] text-slate-600">{flowLabel}</td>
                       {bucketFilter === 'sales' ? (
-                        <td className="border border-slate-200 px-3 py-2 text-right font-semibold tabular-nums text-slate-800">
+                        <td className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap font-semibold tabular-nums text-slate-800">
                           {row.omzet > 0 ? formatNumber(row.omzet) : '-'}
                         </td>
                       ) : null}
                       {bucketFilter !== 'modal' && bucketFilter !== 'sales' ? (
                         <>
-                          <td className="border border-slate-200 px-3 py-2 text-right font-bold tabular-nums">
+                          <td className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap font-bold tabular-nums">
                             {row.magatiDelta > 0 ? (
                               <span className="text-emerald-700">+{formatNumber(row.magatiDelta)}</span>
                             ) : row.magatiDelta < 0 ? (
@@ -1197,13 +1205,13 @@ export default function Finance() {
                               <span className="text-slate-400">-</span>
                             )}
                           </td>
-                          <td className="border border-slate-200 px-3 py-2 text-right font-extrabold tabular-nums text-amber-800 bg-amber-50/40">
+                          <td className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap font-extrabold tabular-nums text-amber-800 bg-amber-50/40">
                             {formatNumber(row.runningCash)}
                           </td>
                         </>
                       ) : null}
                       {bucketFilter === 'all' || bucketFilter === 'sales' ? (
-                        <td className="border border-slate-200 px-3 py-2 text-right font-bold tabular-nums bg-emerald-50/30">
+                        <td className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap font-bold tabular-nums bg-emerald-50/30">
                           {row.salesFee > 0 ? (
                             <div>
                               <span className="text-emerald-700">{formatNumber(row.salesFee)}</span>
@@ -1220,7 +1228,7 @@ export default function Finance() {
                       ) : null}
                       {bucketFilter !== 'magati' && bucketFilter !== 'sales' ? (
                         <>
-                          <td className="border border-slate-200 px-3 py-2 text-right font-bold tabular-nums">
+                          <td className="border border-slate-200 px-3 py-2 text-right whitespace-nowrap font-bold tabular-nums">
                             {row.modalDelta > 0 ? (
                               <span className="text-emerald-700">+{formatNumber(row.modalDelta)}</span>
                             ) : row.modalDelta < 0 ? (
@@ -1229,7 +1237,7 @@ export default function Finance() {
                               <span className="text-slate-400">-</span>
                             )}
                           </td>
-                          <td className={`border border-slate-200 px-3 py-2 text-right font-extrabold tabular-nums bg-sky-50/40 ${row.runningModal < 0 ? 'text-rose-700' : 'text-sky-800'}`}>
+                          <td className={`border border-slate-200 px-3 py-2 text-right whitespace-nowrap font-extrabold tabular-nums bg-sky-50/40 ${row.runningModal < 0 ? 'text-rose-700' : 'text-sky-800'}`}>
                             {formatNumber(row.runningModal)}
                           </td>
                         </>
@@ -1248,31 +1256,31 @@ export default function Finance() {
               <tr className="border-t-2 border-slate-400 bg-slate-100 font-extrabold text-slate-900">
                 <td colSpan={4} className="border border-slate-200 px-3 py-2.5 text-center">SALDO AKHIR</td>
                 {bucketFilter === 'sales' ? (
-                  <td className="border border-slate-200 px-3 py-2.5 text-right text-slate-800">
+                  <td className="border border-slate-200 px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-800">
                     {formatRupiah(bucketRows.reduce((s, r) => s + (r.omzet || 0), 0))}
                   </td>
                 ) : null}
                 {bucketFilter !== 'modal' && bucketFilter !== 'sales' ? (
                   <>
-                    <td className="border border-slate-200 px-3 py-2.5 text-right text-amber-800">
+                    <td className="border border-slate-200 px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-amber-800">
                       {formatRupiah(totals.magati + totals.tfSaldo + totals.ongkirIn - totals.ongkir - totals.cashOut)}
                     </td>
-                    <td className="border border-slate-200 px-3 py-2.5 text-right text-amber-900 bg-amber-100/60">
+                    <td className="border border-slate-200 px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-amber-900 bg-amber-100/60">
                       {formatRupiah(endingCash)}
                     </td>
                   </>
                 ) : null}
                 {bucketFilter === 'all' || bucketFilter === 'sales' ? (
-                  <td className="border border-slate-200 px-3 py-2.5 text-right text-emerald-800 bg-emerald-100/50">
+                  <td className="border border-slate-200 px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-emerald-800 bg-emerald-100/50">
                     {formatRupiah(totals.salesFee)}
                   </td>
                 ) : null}
                 {bucketFilter !== 'magati' && bucketFilter !== 'sales' ? (
                   <>
-                    <td className="border border-slate-200 px-3 py-2.5 text-right text-sky-800">
+                    <td className="border border-slate-200 px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-sky-800">
                       {formatRupiah(endingModal)}
                     </td>
-                    <td className="border border-slate-200 px-3 py-2.5 text-right text-sky-900 bg-sky-100/60">
+                    <td className="border border-slate-200 px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-sky-900 bg-sky-100/60">
                       {formatRupiah(endingModal)}
                     </td>
                   </>
