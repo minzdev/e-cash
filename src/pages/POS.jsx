@@ -194,11 +194,13 @@ function CartPanel({
                 </strong>
                 {' · '}Fee Sales:{' '}
                 <strong className="text-emerald-700">
-                  {formatRupiah(
-                    isGrosir
-                      ? (selectedSalesPerson?.feeWholesale !== undefined ? Number(selectedSalesPerson.feeWholesale) : Number(settings?.salesFeeWholesale ?? 3000))
-                      : (selectedSalesPerson?.feeRetail !== undefined ? Number(selectedSalesPerson.feeRetail) : Number(settings?.salesFeeRetail ?? 5000)),
-                  )}
+                  {selectedSalesPerson
+                    ? formatRupiah(
+                        isGrosir
+                          ? (selectedSalesPerson.feeWholesale !== undefined ? Number(selectedSalesPerson.feeWholesale) : Number(settings?.salesFeeWholesale ?? 3000))
+                          : (selectedSalesPerson.feeRetail !== undefined ? Number(selectedSalesPerson.feeRetail) : Number(settings?.salesFeeRetail ?? 5000)),
+                      )
+                    : 'Rp 0 (Pilih sales)'}
                 </strong>
               </span>
             )}
@@ -766,8 +768,8 @@ export default function POS() {
         itemCount={itemCount}
         salesPersonId={isRumah ? '' : salesPersonId}
         salesPersonName={isRumah ? '' : (selectedSalesPerson?.name || '')}
-        salesFeeRetail={Number(selectedSalesPerson?.feeRetail ?? selectedSalesPerson?.feePerPcs ?? settings?.salesFeeRetail ?? 5000)}
-        salesFeeWholesale={Number(selectedSalesPerson?.feeWholesale ?? selectedSalesPerson?.feePerPcs ?? settings?.salesFeeWholesale ?? 3000)}
+        salesFeeRetail={selectedSalesPerson ? Number(selectedSalesPerson?.feeRetail ?? selectedSalesPerson?.feePerPcs ?? settings?.salesFeeRetail ?? 5000) : 0}
+        salesFeeWholesale={selectedSalesPerson ? Number(selectedSalesPerson?.feeWholesale ?? selectedSalesPerson?.feePerPcs ?? settings?.salesFeeWholesale ?? 3000) : 0}
         isGrosir={isGrosir}
         priceTier={isRumah ? 'rumah' : isInternal ? 'internal' : isGrosir ? 'wholesale' : 'retail'}
       />

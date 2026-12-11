@@ -378,7 +378,8 @@ export async function createSale(input) {
           : Number(input.magatiFeeRetail ?? 5000)
     const magatiFee = totalQty * magatiRate
 
-    const salesRate = isRumah
+    const hasSalesPerson = Boolean(salesPersonId || salesPersonName)
+    const salesRate = isRumah || !hasSalesPerson
       ? 0
       : isInternal
         ? Number(input.salesFeeInternal ?? 0)
