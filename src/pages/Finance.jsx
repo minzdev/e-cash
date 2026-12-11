@@ -95,6 +95,7 @@ export default function Finance() {
     salesFee: 0,
     uangModal: 0,
     tfSaldo: 0,
+    ongkirIn: 0,
     ongkir: 0,
     cashOut: 0,
     customerNote: '',
@@ -174,6 +175,7 @@ export default function Finance() {
       salesFee: 0,
       uangModal: 0,
       tfSaldo: 0,
+      ongkirIn: 0,
       ongkir: 0,
       cashOut: 0,
       customerNote: '',
@@ -186,6 +188,11 @@ export default function Finance() {
     const resolvedOngkir = rec.ongkir !== undefined
       ? (Number(rec.ongkir) || 0)
       : (rec.sourceId ? (salesShippingMap[rec.sourceId] || 0) : 0)
+    const resolvedOngkirIn = rec.ongkirIn !== undefined
+      ? (Number(rec.ongkirIn) || 0)
+      : (rec.sourceId && salesShippingMap[rec.sourceId]
+          ? salesShippingMap[rec.sourceId]
+          : (rec.type === 'sale' || rec.sourceType === 'sale' ? resolvedOngkir : 0))
     setEditingRecord(rec)
     setRecordForm({
       date: rec.date || dateKey(new Date()),
@@ -199,6 +206,7 @@ export default function Finance() {
       salesFee: rec.salesFee || 0,
       uangModal: rec.uangModal || 0,
       tfSaldo: rec.tfSaldo || 0,
+      ongkirIn: resolvedOngkirIn,
       ongkir: resolvedOngkir,
       cashOut: rec.cashOut || 0,
       customerNote: rec.customerNote || '',
@@ -240,6 +248,7 @@ export default function Finance() {
         salesFee: Number(recordForm.salesFee) || 0,
         uangModal: Number(recordForm.uangModal) || 0,
         tfSaldo: Number(recordForm.tfSaldo) || 0,
+        ongkirIn: Number(recordForm.ongkirIn) || 0,
         ongkir: Number(recordForm.ongkir) || 0,
         cashOut: Number(recordForm.cashOut) || 0,
         customerNote: recordForm.customerNote?.trim() || '',
@@ -328,6 +337,7 @@ export default function Finance() {
     let sumModal = 0
     let sumCashOmzetSelisih = 0
     let sumTfSaldo = 0
+    let sumOngkirIn = 0
     let sumOngkir = 0
     let sumCashOut = 0
 
@@ -349,18 +359,24 @@ export default function Finance() {
       const ongk = rec.ongkir !== undefined
         ? (Number(rec.ongkir) || 0)
         : (rec.sourceId ? (salesShippingMap[rec.sourceId] || 0) : 0)
+      const ongkIn = rec.ongkirIn !== undefined
+        ? (Number(rec.ongkirIn) || 0)
+        : (rec.sourceId && salesShippingMap[rec.sourceId]
+            ? salesShippingMap[rec.sourceId]
+            : (rec.type === 'sale' || rec.sourceType === 'sale' ? ongk : 0))
       const outK = Number(rec.cashOut) || 0
 
       currentStock = currentStock + inD - outD
 
-      // Akumulasi kas (Saldo Magati) sesuai template buku kas
+      // Akumulasi kas (Saldo Magati) sesuai template buku kas:
+      // ongkirIn masuk dahulu sebelum ongkir keluar agar fee Magati tidak terpotong oleh ongkir transaksi
       const prevCash = currentCash
       if (mag > 0) {
-        currentCash += mag + tf - outK - ongk
+        currentCash += mag + tf + ongkIn - outK - ongk
       } else if (omz > 0 && !isRumah) {
-        currentCash += omz + tf - outK - ongk
+        currentCash += omz + tf + ongkIn - outK - ongk
       } else {
-        currentCash += tf - outK - ongk
+        currentCash += tf + ongkIn - outK - ongk
       }
       const magatiDelta = currentCash - prevCash
 
@@ -393,6 +409,7 @@ export default function Finance() {
       sumSalesFee += sFee
       sumModal += modalIn
       sumTfSaldo += tf
+      sumOngkirIn += ongkIn
       sumOngkir += ongk
       sumCashOut += outK
 
@@ -400,6 +417,7 @@ export default function Finance() {
         ...rec,
         rowNumber: index + 1,
         omzet: omz,
+        ongkirIn: ongkIn,
         ongkir: ongk,
         isRumah,
         isTransferTx,
@@ -427,6 +445,7 @@ export default function Finance() {
         modal: sumModal,
         cashOmzetSelisih: sumCashOmzetSelisih,
         tfSaldo: sumTfSaldo,
+        ongkirIn: sumOngkirIn,
         ongkir: sumOngkir,
         cashOut: sumCashOut,
       },
@@ -452,7 +471,7 @@ export default function Finance() {
       if (typeFilter === 'rumah' && row.type !== 'rumah') return false
       if (typeFilter === 'tf_saldo' && (row.tfSaldo || 0) <= 0) return false
       if (typeFilter === 'sales_fee' && (row.salesFee || 0) <= 0) return false
-      if (typeFilter === 'ongkir' && (row.ongkir || 0) <= 0) return false
+      if (typeFilter === 'ongkir' && (row.ongkir || 0) <= 0 && (row.ongkirIn || 0) <= 0) return false
       if (typeFilter === 'cash_out' && (row.cashOut || 0) <= 0) return false
       if (typeFilter === 'in_dus' && (row.inDus || 0) <= 0) return false
       if (!q) return true
@@ -622,7 +641,7 @@ export default function Finance() {
               <option value="rumah">Ambilan Rumah</option>
               <option value="tf_saldo">Transfer Saldo (Kas IN)</option>
               <option value="sales_fee">Fee Pembawa / Sales</option>
-              <option value="ongkir">Ongkir (Pengeluaran)</option>
+              <option value="ongkir">Ongkir (Masuk / Keluar)</option>
               <option value="cash_out">Pengeluaran (Kas OUT)</option>
               <option value="in_dus">Stok Masuk (IN Dus)</option>
             </Select>
@@ -633,7 +652,7 @@ export default function Finance() {
       {/* Tabel Mutasi Keuangan Lengkap Sesuai Template Gambar */}
       <Card className="overflow-hidden border border-slate-200 shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1240px] border-collapse text-xs">
+          <table className="w-full min-w-[1320px] border-collapse text-xs">
             {/* Header Bertingkat dengan Background Biru Muda Sesuai Template */}
             <thead>
               <tr className="border-b border-slate-300 bg-[#D9E1F2] text-slate-900 font-bold">
@@ -643,7 +662,7 @@ export default function Finance() {
                 <th className="border border-slate-300 px-2 py-1 text-center w-16">IN</th>
                 <th className="border border-slate-300 px-2 py-1 text-center w-16">Out</th>
                 <th className="border border-slate-300 px-2 py-1 text-center w-20">Saldo</th>
-                <th colSpan={7} className="border border-slate-300 px-2 py-1 text-center">Transaksi</th>
+                <th colSpan={8} className="border border-slate-300 px-2 py-1 text-center">Transaksi</th>
                 <th rowSpan={2} className="border border-slate-300 px-3 py-2.5 text-right w-28">SALDO</th>
                 <th rowSpan={2} className="border border-slate-300 px-3 py-2.5 text-left min-w-[150px]">Keterangan Pelanggan</th>
                 <th rowSpan={2} className="border border-slate-300 px-2 py-2.5 text-center w-20">Aksi</th>
@@ -657,6 +676,7 @@ export default function Finance() {
                 <th className="border border-slate-300 px-3 py-1 text-right w-28 text-emerald-800">Fee Pembawa / Sales</th>
                 <th className="border border-slate-300 px-3 py-1 text-right w-24">Uang Modal</th>
                 <th className="border border-slate-300 px-3 py-1 text-right w-24">TF Saldo</th>
+                <th className="border border-slate-300 px-3 py-1 text-right w-24 text-emerald-800">Ongkir (Masuk)</th>
                 <th className="border border-slate-300 px-3 py-1 text-right w-24 text-rose-700">Ongkir (Keluar)</th>
                 <th className="border border-slate-300 px-3 py-1 text-right w-28 text-rose-700">Kas Keluar / Operasional</th>
               </tr>
@@ -673,6 +693,7 @@ export default function Finance() {
                 <td className="border border-slate-300 px-2 py-2 text-center font-extrabold text-sky-800">
                   {settings?.initialStockPcs ?? 0}
                 </td>
+                <td className="border border-slate-300 px-3 py-2 text-right text-slate-400">-</td>
                 <td className="border border-slate-300 px-3 py-2 text-right text-slate-400">-</td>
                 <td className="border border-slate-300 px-3 py-2 text-right text-slate-400">-</td>
                 <td className="border border-slate-300 px-3 py-2 text-right text-slate-400">-</td>
@@ -783,6 +804,11 @@ export default function Finance() {
                       <td className="border border-slate-200 px-3 py-2 text-right font-bold text-emerald-700">
                         {row.tfSaldo > 0 ? formatNumber(row.tfSaldo) : ''}
                       </td>
+                      <td className="border border-slate-200 px-3 py-2 text-right font-bold text-emerald-700">
+                        {row.ongkirIn > 0 ? (
+                          <span>+{formatNumber(row.ongkirIn)}</span>
+                        ) : ''}
+                      </td>
                       <td className="border border-slate-200 px-3 py-2 text-right font-bold text-rose-600">
                         {row.ongkir > 0 ? (
                           <span>-{formatNumber(row.ongkir)}</span>
@@ -840,7 +866,7 @@ export default function Finance() {
                 })
               ) : (
                 <tr>
-                  <td colSpan={16} className="py-8 text-center text-slate-500">
+                  <td colSpan={17} className="py-8 text-center text-slate-500">
                     Belum ada data mutasi keuangan pada periode ini.
                   </td>
                 </tr>
@@ -874,6 +900,9 @@ export default function Finance() {
                 </td>
                 <td className="border border-slate-300 px-3 py-2.5 text-right text-emerald-800">
                   {totals.tfSaldo > 0 ? formatNumber(totals.tfSaldo) : ''}
+                </td>
+                <td className="border border-slate-300 px-3 py-2.5 text-right text-emerald-800 font-bold">
+                  {totals.ongkirIn > 0 ? `+${formatNumber(totals.ongkirIn)}` : ''}
                 </td>
                 <td className="border border-slate-300 px-3 py-2.5 text-right text-rose-700 font-bold">
                   {totals.ongkir > 0 ? `-${formatNumber(totals.ongkir)}` : ''}
@@ -973,6 +1002,12 @@ export default function Finance() {
                 <span>Fee Magati (Tunai {formatNumber(totals.tunaiMagati)} + TF {formatNumber(totals.transferMagatiCut)})</span>
                 <span className="font-bold text-amber-700">+{formatRupiah(totals.magati)}</span>
               </div>
+              {totals.ongkirIn > 0 ? (
+                <div className="flex justify-between">
+                  <span>Ongkir Masuk (Dari Omzet)</span>
+                  <span className="font-bold text-emerald-700">+{formatRupiah(totals.ongkirIn)}</span>
+                </div>
+              ) : null}
               <div className="flex justify-between">
                 <span>Keluar (Ongkir + Operasional)</span>
                 <span className="font-bold text-rose-600">
@@ -1117,8 +1152,8 @@ export default function Finance() {
                   } else if (row.isTransferTx && row.transferModalCut > 0) {
                     flowLabel = `Transfer ke Owner · Uang Modal dipotong fee Magati (-${formatNumber(row.transferModalCut)})`
                   } else if (row.isTunaiTx) {
-                    flowLabel = row.ongkir > 0
-                      ? 'Tunai ke Admin · Modal & Fee Magati masuk, Ongkir langsung keluar'
+                    flowLabel = (row.ongkirIn > 0 || row.ongkir > 0)
+                      ? `Tunai ke Admin · Modal & Fee Magati masuk, Ongkir (+${formatNumber(row.ongkirIn)} / -${formatNumber(row.ongkir)})`
                       : 'Tunai ke Admin · Masuk Uang Modal & Fee Magati'
                   } else if (row.cashOut > 0) {
                     flowLabel = 'Kas Keluar / Operasional · Mengurangi Saldo Magati'
@@ -1220,7 +1255,7 @@ export default function Finance() {
                 {bucketFilter !== 'modal' && bucketFilter !== 'sales' ? (
                   <>
                     <td className="border border-slate-200 px-3 py-2.5 text-right text-amber-800">
-                      {formatRupiah(totals.magati + totals.tfSaldo - totals.ongkir - totals.cashOut)}
+                      {formatRupiah(totals.magati + totals.tfSaldo + totals.ongkirIn - totals.ongkir - totals.cashOut)}
                     </td>
                     <td className="border border-slate-200 px-3 py-2.5 text-right text-amber-900 bg-amber-100/60">
                       {formatRupiah(endingCash)}
@@ -1492,6 +1527,12 @@ export default function Finance() {
                 value={recordForm.tfSaldo}
                 onValueChange={(val) => setRecordForm({ ...recordForm, tfSaldo: val })}
                 hint="Setoran saldo ke kas"
+              />
+              <RupiahInput
+                label="Ongkir Masuk (Rp)"
+                value={recordForm.ongkirIn}
+                onValueChange={(val) => setRecordForm({ ...recordForm, ongkirIn: val })}
+                hint="Pemasukan ongkir dari transaksi"
               />
               <RupiahInput
                 label="Ongkir Keluar (Rp)"
