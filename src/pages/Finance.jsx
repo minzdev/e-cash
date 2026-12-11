@@ -455,15 +455,7 @@ export default function Finance() {
       if (typeFilter === 'cash_out' && (row.cashOut || 0) <= 0) return false
       if (typeFilter === 'in_dus' && (row.inDus || 0) <= 0) return false
       if (!q) return true
-      const bucketRows = useMemo(() => {
-    return filteredRows.filter((row) => {
-      if (bucketFilter === 'magati') return row.magatiDelta !== 0
-      if (bucketFilter === 'modal') return row.modalDelta !== 0
-      return true
-    })
-  }, [filteredRows, bucketFilter])
-
-  return (
+      return (
         String(row.keterangan || '').toLowerCase().includes(q) ||
         String(row.customerNote || '').toLowerCase().includes(q) ||
         String(row.date || '').toLowerCase().includes(q) ||
@@ -703,15 +695,7 @@ export default function Finance() {
               {filteredRows.length > 0 ? (
                 filteredRows.map((row) => {
                   const isRumah = row.customerNote?.toLowerCase() === 'rumah' || row.type === 'rumah' || row.priceTier === 'rumah' || row.paymentMethod === 'rumah'
-                  const bucketRows = useMemo(() => {
-    return filteredRows.filter((row) => {
-      if (bucketFilter === 'magati') return row.magatiDelta !== 0
-      if (bucketFilter === 'modal') return row.modalDelta !== 0
-      return true
-    })
-  }, [filteredRows, bucketFilter])
-
-  return (
+                  return (
                     <tr
                       key={row.id}
                       className={`border-b border-slate-200 transition hover:bg-slate-50 ${
