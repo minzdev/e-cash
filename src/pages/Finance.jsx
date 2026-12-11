@@ -64,6 +64,7 @@ export default function Finance() {
   // State Filter & Pencarian
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
+  const [bucketFilter, setBucketFilter] = useState('all') // 'all' | 'magati' | 'modal'
 
   // Filter rentang Bulan dan Tahun
   const [selectedMonth, setSelectedMonth] = useState('all')
@@ -308,20 +309,24 @@ export default function Finance() {
     })
   }, [financeRecords])
 
-  // Hitung running balances kas & stok secara real-time
-  const { tableRows, totals, endingCash, endingStock } = useMemo(() => {
+  // Hitung running balances kas (Saldo Magati) & Uang Modal secara real-time
+  const { tableRows, totals, endingCash, endingModal, endingStock } = useMemo(() => {
     const initialCash = Number(settings?.initialCash ?? 0)
     const initialStockPcs = Number(settings?.initialStockPcs ?? 0)
 
     let currentStock = initialStockPcs
     let currentCash = initialCash
+    let currentModal = 0
 
     let sumInDus = 0
     let sumOutDus = 0
     let sumOmzet = 0
     let sumMagati = 0
+    let sumTunaiMagati = 0
+    let sumTransferMagatiCut = 0
     let sumSalesFee = 0
     let sumModal = 0
+    let sumCashOmzetSelisih = 0
     let sumTfSaldo = 0
     let sumOngkir = 0
     let sumCashOut = 0
@@ -348,8 +353,8 @@ export default function Finance() {
 
       currentStock = currentStock + inD - outD
 
-      // Akumulasi kas sesuai template buku kas (berdasarkan pendapatan fee magati & tf saldo atau omzet, dikurangi kas keluar & ongkir)
-      // Transaksi rumah gratis tidak menambah kas (omzet hanya catatan modal)
+      // Akumulasi kas (Saldo Magati) sesuai template buku kas
+      const prevCash = currentCash
       if (mag > 0) {
         currentCash += mag + tf - outK - ongk
       } else if (omz > 0 && !isRumah) {
@@ -357,13 +362,36 @@ export default function Finance() {
       } else {
         currentCash += tf - outK - ongk
       }
+      const magatiDelta = currentCash - prevCash
+
+      // Rekonsiliasi Uang Modal di tangan admin:
+      // - Tunai ke admin: menambah uang modal (mod, atau selisih omz - ongk - mag jika manual tanpa modal)
+      // - Transfer ke owner: uang tidak ke admin, sehingga fee Magati langsung mengurangi Uang Modal (-mag)
+      const isTransferTx =
+        rec.paymentMethod === 'transfer' ||
+        (!rec.paymentMethod && String(rec.customerNote || '').toLowerCase().includes('transfer'))
+      const isTunaiTx = !isRumah && !isTransferTx && (rec.paymentMethod === 'cash' || mod > 0 || (rec.type === 'sale' && omz > 0))
+
+      const transferModalCut = isTransferTx && mag > 0 ? mag : 0
+      const modalIn = isTunaiTx ? (mod > 0 ? mod : Math.max(0, omz - ongk - mag)) : 0
+      const modalDelta = isTransferTx ? -transferModalCut : modalIn
+      currentModal += modalDelta
+
+      if (isTransferTx && mag > 0) {
+        sumTransferMagatiCut += mag
+      } else if (mag > 0) {
+        sumTunaiMagati += mag
+      }
+      if (isTunaiTx) {
+        sumCashOmzetSelisih += Math.max(0, omz - ongk - mag)
+      }
 
       sumInDus += inD
       sumOutDus += outD
       sumOmzet += omz
       sumMagati += mag
       sumSalesFee += sFee
-      sumModal += mod
+      sumModal += modalIn
       sumTfSaldo += tf
       sumOngkir += ongk
       sumCashOut += outK
@@ -373,8 +401,16 @@ export default function Finance() {
         rowNumber: index + 1,
         omzet: omz,
         ongkir: ongk,
+        isRumah,
+        isTransferTx,
+        isTunaiTx,
+        magatiDelta,
+        modalDelta,
+        transferModalCut,
+        modalIn,
         runningStock: currentStock,
         runningCash: currentCash,
+        runningModal: currentModal,
       }
     })
 
@@ -385,13 +421,17 @@ export default function Finance() {
         outDus: sumOutDus,
         omzet: sumOmzet,
         magati: sumMagati,
+        tunaiMagati: sumTunaiMagati,
+        transferMagatiCut: sumTransferMagatiCut,
         salesFee: sumSalesFee,
         modal: sumModal,
+        cashOmzetSelisih: sumCashOmzetSelisih,
         tfSaldo: sumTfSaldo,
         ongkir: sumOngkir,
         cashOut: sumCashOut,
       },
       endingCash: currentCash,
+      endingModal: currentModal,
       endingStock: currentStock,
     }
   }, [sortedRecords, settings, salesShippingMap])
@@ -415,7 +455,15 @@ export default function Finance() {
       if (typeFilter === 'cash_out' && (row.cashOut || 0) <= 0) return false
       if (typeFilter === 'in_dus' && (row.inDus || 0) <= 0) return false
       if (!q) return true
-      return (
+      const bucketRows = useMemo(() => {
+    return filteredRows.filter((row) => {
+      if (bucketFilter === 'magati') return row.magatiDelta !== 0
+      if (bucketFilter === 'modal') return row.modalDelta !== 0
+      return true
+    })
+  }, [filteredRows, bucketFilter])
+
+  return (
         String(row.keterangan || '').toLowerCase().includes(q) ||
         String(row.customerNote || '').toLowerCase().includes(q) ||
         String(row.date || '').toLowerCase().includes(q) ||
@@ -423,6 +471,14 @@ export default function Finance() {
       )
     })
   }, [tableRows, search, typeFilter, selectedMonth, selectedYear])
+
+  const bucketRows = useMemo(() => {
+    return filteredRows.filter((row) => {
+      if (bucketFilter === 'magati') return row.magatiDelta !== 0
+      if (bucketFilter === 'modal') return row.modalDelta !== 0
+      return true
+    })
+  }, [filteredRows, bucketFilter])
 
   return (
     <div className="space-y-4">
@@ -647,7 +703,15 @@ export default function Finance() {
               {filteredRows.length > 0 ? (
                 filteredRows.map((row) => {
                   const isRumah = row.customerNote?.toLowerCase() === 'rumah' || row.type === 'rumah' || row.priceTier === 'rumah' || row.paymentMethod === 'rumah'
-                  return (
+                  const bucketRows = useMemo(() => {
+    return filteredRows.filter((row) => {
+      if (bucketFilter === 'magati') return row.magatiDelta !== 0
+      if (bucketFilter === 'modal') return row.modalDelta !== 0
+      return true
+    })
+  }, [filteredRows, bucketFilter])
+
+  return (
                     <tr
                       key={row.id}
                       className={`border-b border-slate-200 transition hover:bg-slate-50 ${
@@ -817,6 +881,283 @@ export default function Finance() {
                 <td colSpan={2} className="border border-slate-300 px-3 py-2.5 text-center text-[11px] text-slate-500">
                   Tersinkronisasi
                 </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* REKONSILIASI & FILTER: UANG SALDO MAGATI VS UANG MODAL */}
+      <Card className="p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 className="text-base font-extrabold text-slate-900">
+              Rincian Saldo Magati &amp; Uang Modal (Admin)
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Transaksi Tunai ke admin memisahkan Fee Magati ke Saldo Magati dan pokoknya ke Uang Modal. Transaksi Transfer ke Owner langsung mengurangi Uang Modal sebesar Fee Magati.
+            </p>
+          </div>
+          <div className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs shrink-0">
+            <button
+              type="button"
+              onClick={() => setBucketFilter('all')}
+              className={`rounded-lg px-3 py-1.5 font-bold transition ${
+                bucketFilter === 'all'
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Semua (Magati &amp; Modal)
+            </button>
+            <button
+              type="button"
+              onClick={() => setBucketFilter('magati')}
+              className={`rounded-lg px-3 py-1.5 font-bold transition ${
+                bucketFilter === 'magati'
+                  ? 'bg-amber-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Uang Saldo Magati
+            </button>
+            <button
+              type="button"
+              onClick={() => setBucketFilter('modal')}
+              className={`rounded-lg px-3 py-1.5 font-bold transition ${
+                bucketFilter === 'modal'
+                  ? 'bg-sky-700 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Uang Modal
+            </button>
+          </div>
+        </div>
+
+        {/* 3 Kartu Ringkasan Dana di Admin */}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-500/10 to-orange-500/5 p-4">
+            <div className="flex items-center justify-between text-amber-900">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Uang Saldo Magati</span>
+              <TrendingUp size={16} className="text-amber-600" />
+            </div>
+            <p className="mt-1.5 text-xl font-extrabold tabular-nums text-slate-900">
+              {formatRupiah(endingCash)}
+            </p>
+            <div className="mt-2.5 space-y-1 border-t border-amber-200/70 pt-2 text-[11px] text-slate-600">
+              <div className="flex justify-between">
+                <span>Saldo Awal + TF Saldo</span>
+                <span className="font-semibold text-slate-800">
+                  {formatRupiah((Number(settings?.initialCash) || 0) + totals.tfSaldo)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span>Fee Magati (Tunai {formatNumber(totals.tunaiMagati)} + TF {formatNumber(totals.transferMagatiCut)})</span>
+                <span className="font-bold text-amber-700">+{formatRupiah(totals.magati)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Keluar (Ongkir + Operasional)</span>
+                <span className="font-bold text-rose-600">
+                  -{formatRupiah(totals.ongkir + totals.cashOut)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-500/10 to-indigo-500/5 p-4">
+            <div className="flex items-center justify-between text-sky-900">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Uang Modal Bersih (Di Admin)</span>
+              <Banknote size={16} className="text-sky-600" />
+            </div>
+            <p className={`mt-1.5 text-xl font-extrabold tabular-nums ${endingModal < 0 ? 'text-rose-700' : 'text-slate-900'}`}>
+              {formatRupiah(endingModal)}
+            </p>
+            <div className="mt-2.5 space-y-1 border-t border-sky-200/70 pt-2 text-[11px] text-slate-600">
+              <div className="flex justify-between">
+                <span>Uang Modal Masuk (Tunai)</span>
+                <span className="font-bold text-emerald-700">+{formatRupiah(totals.modal)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Potong Fee Magati (Transfer Owner)</span>
+                <span className="font-bold text-rose-600">-{formatRupiah(totals.transferMagatiCut)}</span>
+              </div>
+              {totals.cashOmzetSelisih > totals.modal ? (
+                <div className="flex justify-between text-[10px] text-slate-500">
+                  <span>Selisih Omzet Tunai (incl. Margin/Sales)</span>
+                  <span className="font-semibold text-slate-700">
+                    {formatRupiah(totals.cashOmzetSelisih - totals.transferMagatiCut)}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-500/10 to-teal-500/5 p-4">
+            <div className="flex items-center justify-between text-emerald-900">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Total Kas + Modal Di Admin</span>
+              <Wallet size={16} className="text-emerald-600" />
+            </div>
+            <p className="mt-1.5 text-xl font-extrabold tabular-nums text-emerald-800">
+              {formatRupiah(endingCash + endingModal)}
+            </p>
+            <div className="mt-2.5 space-y-1 border-t border-emerald-200/70 pt-2 text-[11px] text-slate-600">
+              <div className="flex justify-between">
+                <span>Saldo Magati Akhir</span>
+                <span className="font-bold text-amber-700">{formatRupiah(endingCash)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Saldo Uang Modal Bersih</span>
+                <span className="font-bold text-sky-700">{formatRupiah(endingModal)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Tabel Rincian Arus Dana Saldo Magati & Uang Modal */}
+        <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <table className="w-full min-w-[780px] border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-slate-300 bg-slate-100 text-slate-800 font-bold">
+                <th className="border border-slate-200 px-2.5 py-2 text-center w-10">NO</th>
+                <th className="border border-slate-200 px-3 py-2 text-center w-24">TGL</th>
+                <th className="border border-slate-200 px-3 py-2 text-left">TRANSAKSI / KETERANGAN</th>
+                <th className="border border-slate-200 px-3 py-2 text-left">ARUS DANA</th>
+                {bucketFilter !== 'modal' ? (
+                  <>
+                    <th className="border border-slate-200 px-3 py-2 text-right text-amber-800">Mutasi Saldo Magati</th>
+                    <th className="border border-slate-200 px-3 py-2 text-right text-amber-900 bg-amber-50/70">Saldo Magati</th>
+                  </>
+                ) : null}
+                {bucketFilter !== 'magati' ? (
+                  <>
+                    <th className="border border-slate-200 px-3 py-2 text-right text-sky-800">Mutasi Uang Modal</th>
+                    <th className="border border-slate-200 px-3 py-2 text-right text-sky-900 bg-sky-50/70">Saldo Uang Modal</th>
+                  </>
+                ) : null}
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-b border-slate-200 bg-slate-50/80 font-bold text-slate-700">
+                <td colSpan={4} className="border border-slate-200 px-3 py-2 text-center">SALDO AWAL</td>
+                {bucketFilter !== 'modal' ? (
+                  <>
+                    <td className="border border-slate-200 px-3 py-2 text-right text-slate-400">-</td>
+                    <td className="border border-slate-200 px-3 py-2 text-right font-extrabold text-amber-800 bg-amber-50/40">
+                      {formatNumber(settings?.initialCash ?? 0)}
+                    </td>
+                  </>
+                ) : null}
+                {bucketFilter !== 'magati' ? (
+                  <>
+                    <td className="border border-slate-200 px-3 py-2 text-right text-slate-400">-</td>
+                    <td className="border border-slate-200 px-3 py-2 text-right font-extrabold text-sky-800 bg-sky-50/40">0</td>
+                  </>
+                ) : null}
+              </tr>
+
+              {bucketRows.length > 0 ? (
+                bucketRows.map((row) => {
+                  let flowLabel = 'Mutasi Kas / Stok'
+                  if (row.isRumah) {
+                    flowLabel = 'Rumah (Owner) · Hanya catat stok & transaksi (Rp 0 kas/modal)'
+                  } else if (row.isTransferTx && row.transferModalCut > 0) {
+                    flowLabel = `Transfer ke Owner · Uang Modal dipotong fee Magati (-${formatNumber(row.transferModalCut)})`
+                  } else if (row.isTunaiTx) {
+                    flowLabel = row.ongkir > 0
+                      ? 'Tunai ke Admin · Modal & Fee Magati masuk, Ongkir langsung keluar'
+                      : 'Tunai ke Admin · Masuk Uang Modal & Fee Magati'
+                  } else if (row.cashOut > 0) {
+                    flowLabel = 'Kas Keluar / Operasional · Mengurangi Saldo Magati'
+                  } else if (row.tfSaldo > 0) {
+                    flowLabel = 'TF Saldo · Menambah Saldo Magati'
+                  }
+
+                  return (
+                    <tr key={`bucket-${row.id}`} className="border-b border-slate-200 hover:bg-slate-50">
+                      <td className="border border-slate-200 px-2.5 py-2 text-center text-slate-500">{row.rowNumber}</td>
+                      <td className="border border-slate-200 px-3 py-2 text-center whitespace-nowrap text-slate-700">{row.date}</td>
+                      <td className="border border-slate-200 px-3 py-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold text-slate-800">{row.keterangan}</span>
+                          {row.isRumah ? (
+                            <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[9px] font-bold text-rose-700">Rumah</span>
+                          ) : row.isTransferTx ? (
+                            <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[9px] font-bold text-sky-700">Transfer (Owner)</span>
+                          ) : row.isTunaiTx ? (
+                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">Tunai (Admin)</span>
+                          ) : null}
+                        </div>
+                        {row.customerNote ? (
+                          <span className="block text-[10px] text-slate-500">{row.customerNote}</span>
+                        ) : null}
+                      </td>
+                      <td className="border border-slate-200 px-3 py-2 text-[11px] text-slate-600">{flowLabel}</td>
+                      {bucketFilter !== 'modal' ? (
+                        <>
+                          <td className="border border-slate-200 px-3 py-2 text-right font-bold tabular-nums">
+                            {row.magatiDelta > 0 ? (
+                              <span className="text-emerald-700">+{formatNumber(row.magatiDelta)}</span>
+                            ) : row.magatiDelta < 0 ? (
+                              <span className="text-rose-600">{formatNumber(row.magatiDelta)}</span>
+                            ) : (
+                              <span className="text-slate-400">-</span>
+                            )}
+                          </td>
+                          <td className="border border-slate-200 px-3 py-2 text-right font-extrabold tabular-nums text-amber-800 bg-amber-50/40">
+                            {formatNumber(row.runningCash)}
+                          </td>
+                        </>
+                      ) : null}
+                      {bucketFilter !== 'magati' ? (
+                        <>
+                          <td className="border border-slate-200 px-3 py-2 text-right font-bold tabular-nums">
+                            {row.modalDelta > 0 ? (
+                              <span className="text-emerald-700">+{formatNumber(row.modalDelta)}</span>
+                            ) : row.modalDelta < 0 ? (
+                              <span className="text-rose-600">{formatNumber(row.modalDelta)}</span>
+                            ) : (
+                              <span className="text-slate-400">-</span>
+                            )}
+                          </td>
+                          <td className={`border border-slate-200 px-3 py-2 text-right font-extrabold tabular-nums bg-sky-50/40 ${row.runningModal < 0 ? 'text-rose-700' : 'text-sky-800'}`}>
+                            {formatNumber(row.runningModal)}
+                          </td>
+                        </>
+                      ) : null}
+                    </tr>
+                  )
+                })
+              ) : (
+                <tr>
+                  <td colSpan={bucketFilter === 'all' ? 8 : 6} className="py-6 text-center text-slate-500">
+                    Tidak ada mutasi untuk filter ini.
+                  </td>
+                </tr>
+              )}
+
+              <tr className="border-t-2 border-slate-400 bg-slate-100 font-extrabold text-slate-900">
+                <td colSpan={4} className="border border-slate-200 px-3 py-2.5 text-center">SALDO AKHIR</td>
+                {bucketFilter !== 'modal' ? (
+                  <>
+                    <td className="border border-slate-200 px-3 py-2.5 text-right text-amber-800">
+                      {formatRupiah(totals.magati + totals.tfSaldo - totals.ongkir - totals.cashOut)}
+                    </td>
+                    <td className="border border-slate-200 px-3 py-2.5 text-right text-amber-900 bg-amber-100/60">
+                      {formatRupiah(endingCash)}
+                    </td>
+                  </>
+                ) : null}
+                {bucketFilter !== 'magati' ? (
+                  <>
+                    <td className="border border-slate-200 px-3 py-2.5 text-right text-sky-800">
+                      {formatRupiah(endingModal)}
+                    </td>
+                    <td className="border border-slate-200 px-3 py-2.5 text-right text-sky-900 bg-sky-100/60">
+                      {formatRupiah(endingModal)}
+                    </td>
+                  </>
+                ) : null}
               </tr>
             </tbody>
           </table>

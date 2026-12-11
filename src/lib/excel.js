@@ -216,6 +216,7 @@ export async function exportFinanceTemplateExcel({
   let sumOutDus = 0
   let sumOmzet = 0
   let sumMagati = 0
+  let sumTransferMagatiCut = 0
   let sumModal = 0
   let sumTfSaldo = 0
   let sumOngkir = 0
@@ -255,11 +256,20 @@ export async function exportFinanceTemplateExcel({
       currentCash += tf - outKas - ongk
     }
 
+    const isTransferTx =
+      rec.paymentMethod === 'transfer' ||
+      (!rec.paymentMethod && String(rec.customerNote || '').toLowerCase().includes('transfer'))
+    const isTunaiTx = !isRumah && !isTransferTx && (rec.paymentMethod === 'cash' || mod > 0 || (rec.type === 'sale' && omz > 0))
+    if (isTransferTx && mag > 0) {
+      sumTransferMagatiCut += mag
+    }
+    const modalIn = isTunaiTx ? (mod > 0 ? mod : Math.max(0, omz - ongk - mag)) : 0
+
     sumInDus += inD
     sumOutDus += outD
     sumOmzet += omz
     sumMagati += mag
-    sumModal += mod
+    sumModal += modalIn
     sumTfSaldo += tf
     sumOngkir += ongk
     sumCashOut += outKas
@@ -351,6 +361,48 @@ export async function exportFinanceTemplateExcel({
       cell.alignment = { vertical: 'middle', horizontal: 'left' }
     }
   }
+
+  // 7. RINGKASAN REKONSILIASI SALDO MAGATI VS UANG MODAL DI ADMIN
+  const netModalBalance = sumModal - sumTransferMagatiCut
+  const summaryStart = footerRowIdx + 2
+  sheet.mergeCells(`C${summaryStart}:F${summaryStart}`)
+  const summaryTitleCell = sheet.getCell(`C${summaryStart}`)
+  summaryTitleCell.value = 'REKONSILIASI SALDO MAGATI & UANG MODAL (ADMIN)'
+  summaryTitleCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1E293B' } }
+  summaryTitleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9E1F2' } }
+  summaryTitleCell.border = BLACK_THIN_BORDER
+  summaryTitleCell.alignment = { vertical: 'middle', horizontal: 'left' }
+  sheet.getCell(`G${summaryStart}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9E1F2' } }
+  sheet.getCell(`G${summaryStart}`).border = BLACK_THIN_BORDER
+
+  const reconRows = [
+    ['Uang Saldo Magati Akhir (Rp)', currentCash, 'FF92400E'],
+    ['Uang Modal Masuk Tunai (Rp)', sumModal, 'FF047857'],
+    ['Potongan Fee Magati dari Transfer Owner (Rp)', -sumTransferMagatiCut, 'FFDC2626'],
+    ['Saldo Uang Modal Bersih Di Admin (Rp)', netModalBalance, 'FF0369A1'],
+    ['Total Kas Magati + Uang Modal Bersih (Rp)', currentCash + netModalBalance, 'FF0F172A'],
+  ]
+
+  reconRows.forEach(([label, val, argb], offset) => {
+    const r = summaryStart + 1 + offset
+    sheet.getRow(r).height = 20
+    sheet.mergeCells(`C${r}:F${r}`)
+    const lblCell = sheet.getCell(`C${r}`)
+    lblCell.value = label
+    lblCell.font = { name: 'Calibri', size: 10, bold: offset >= 3, color: { argb: 'FF1E293B' } }
+    lblCell.border = BLACK_THIN_BORDER
+    lblCell.alignment = { vertical: 'middle', horizontal: 'left' }
+    for (let mc = 4; mc <= 6; mc += 1) {
+      sheet.getRow(r).getCell(mc).border = BLACK_THIN_BORDER
+    }
+
+    const valCell = sheet.getCell(`G${r}`)
+    valCell.value = val
+    valCell.numFmt = '#,##0'
+    valCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb } }
+    valCell.border = BLACK_THIN_BORDER
+    valCell.alignment = { vertical: 'middle', horizontal: 'right' }
+  })
 
   // Download XLSX ke browser
   const buffer = await workbook.xlsx.writeBuffer()
