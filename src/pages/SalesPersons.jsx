@@ -171,7 +171,7 @@ export default function SalesPersons() {
     })
 
     const records = (financeRecords || []).filter((rec) => {
-      if (rec.type === 'void') return false
+      if (rec.type === 'void' || rec.type === 'rumah' || rec.sourceType === 'rumah' || rec.priceTier === 'rumah' || rec.paymentMethod === 'rumah') return false
       const d = toDate(rec.date || rec.createdAt)
       if (!d) return true
       if (selectedYear !== 'all' && d.getFullYear() !== Number(selectedYear)) return false

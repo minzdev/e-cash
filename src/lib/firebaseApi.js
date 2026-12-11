@@ -283,8 +283,15 @@ export async function createSale(input) {
 
     const wholesaleThreshold = Number(input.wholesaleMinQty) || 20
     const rawTotalQty = items.reduce((sum, line) => sum + (Number(line.qty) || 0), 0)
-    const isInternal = input.priceTier === 'internal'
-    const isGrosir = !isInternal && (input.priceTier === 'wholesale' || (input.priceTier !== 'retail' && rawTotalQty >= wholesaleThreshold))
+    const method = ['cash', 'qris', 'transfer', 'card', 'rumah'].includes(input.paymentMethod)
+      ? input.paymentMethod
+      : 'cash'
+    const isRumahTier = input.priceTier === 'rumah'
+    const isRumah = method === 'rumah' || isRumahTier
+    const rumahPricing = input.rumahPricing || 'owner'
+    const isInternal = !isRumahTier && input.priceTier === 'internal'
+    const isGrosir = !isRumahTier && !isInternal && (input.priceTier === 'wholesale' || (input.priceTier !== 'retail' && rawTotalQty >= wholesaleThreshold))
+    const defaultModalCost = Number(input.internalCostPrice ?? input.defaultCostPrice ?? 35000)
 
     const saleItems = entries.map(({ snapshot, qty }) => {
       const product = snapshot.data()
@@ -296,10 +303,20 @@ export async function createSale(input) {
       const basePrice = Number(product.price) || 50000
       const wholesalePrice = Number(product.wholesalePrice) || (basePrice >= 50000 ? 45000 : basePrice)
       const internalPrice = Number(product.internalPrice) || Number(input.internalWholesalePrice ?? 40000)
-      const effectivePrice = isInternal ? internalPrice : isGrosir ? wholesalePrice : basePrice
+      const rawCost = Number(product.cost) || 0
+      const rumahCost = rawCost > 0 ? rawCost : defaultModalCost
+      const effectivePrice = isRumahTier || (isRumah && rumahPricing !== 'normal')
+        ? rumahCost
+        : isInternal
+          ? internalPrice
+          : isGrosir
+            ? wholesalePrice
+            : basePrice
       const effectiveCost = isInternal
-        ? Number(input.internalCostPrice ?? product.cost ?? 35000)
-        : (Number(product.cost) || 0)
+        ? Number(input.internalCostPrice ?? (rawCost || 35000))
+        : isRumah
+          ? rumahCost
+          : rawCost
 
       return {
         productId: snapshot.id,
@@ -320,27 +337,24 @@ export async function createSale(input) {
     const taxRate = Math.min(100, Math.max(0, Number(input.taxRate) || 0))
     const tax = Math.round(((subtotal - diskon) * taxRate) / 100)
     const shipping = Math.max(0, Number(input.shipping) || 0)
-    const method = ['cash', 'qris', 'transfer', 'card', 'rumah'].includes(input.paymentMethod)
-      ? input.paymentMethod
-      : 'cash'
     const totalCost = saleItems.reduce((sum, item) => sum + (Number(item.cost) || 0) * item.qty, 0)
-    const isRumah = method === 'rumah'
-    const rumahPricing = input.rumahPricing || 'free'
 
     const total = isRumah
       ? rumahPricing === 'free'
         ? 0
-        : rumahPricing === 'cost'
-          ? totalCost
-          : Math.max(0, subtotal - diskon + tax + shipping)
+        : rumahPricing === 'normal'
+          ? Math.max(0, subtotal - diskon + tax + shipping)
+          : totalCost
       : Math.max(0, subtotal - diskon + tax + shipping)
 
     const paid = isRumah
-      ? rumahPricing === 'free'
-        ? 0
-        : Number(input.paid) >= 0
-          ? Number(input.paid)
-          : total
+      ? (rumahPricing === 'owner' || rumahPricing === 'free'
+          ? 0
+          : method === 'cash'
+            ? Number(input.paid) || 0
+            : Number(input.paid) >= 0
+              ? Number(input.paid)
+              : total)
       : method === 'cash'
         ? Number(input.paid) || 0
         : total
@@ -349,8 +363,8 @@ export async function createSale(input) {
     const now = new Date()
     const invoiceNo = `INV-${dateKey(now).replaceAll('-', '')}-${String(seq).padStart(4, '0')}`
 
-    const salesPersonId = String(input.salesPersonId || '')
-    const salesPersonName = String(input.salesPersonName || '')
+    const salesPersonId = isRumah ? '' : String(input.salesPersonId || '')
+    const salesPersonName = isRumah ? '' : String(input.salesPersonName || '')
     const totalQty = saleItems.reduce((sum, item) => sum + item.qty, 0)
 
     const magatiRate = isRumah
@@ -373,7 +387,7 @@ export async function createSale(input) {
 
     const isTunai = method === 'cash'
     const isTransfer = method === 'transfer'
-    const uangModal = isTunai ? totalCost : 0
+    const uangModal = isTunai && !(isRumah && (rumahPricing === 'owner' || rumahPricing === 'free')) ? totalCost : 0
 
     const customerName = String(input.customerName || (isRumah ? 'Owner (Rumah)' : isInternal ? 'Pelanggan Internal' : '')).trim()
     let displayCustomerNote = customerName
@@ -381,7 +395,7 @@ export async function createSale(input) {
       displayCustomerNote = displayCustomerNote ? `${displayCustomerNote} (Transfer Owner)` : 'Transfer Owner'
     }
 
-    const activeTierLabel = isInternal ? 'internal' : isGrosir ? 'grosir' : 'eceran'
+    const activeTierLabel = isRumah ? 'rumah' : isInternal ? 'internal' : isGrosir ? 'grosir' : 'eceran'
 
     const payload = {
       invoiceNo,
@@ -394,7 +408,7 @@ export async function createSale(input) {
       total,
       paid,
       change: Math.max(0, paid - total),
-      paymentMethod: method,
+      paymentMethod: isRumah && method !== 'cash' && method !== 'transfer' ? 'rumah' : method,
       priceTier: activeTierLabel,
       rumahPricing: isRumah ? rumahPricing : null,
       customerName,
@@ -429,7 +443,9 @@ export async function createSale(input) {
     })
 
     const financeRef = doc(userCollection('financeRecords', uid))
-    const keterangan = salesPersonName || input.defaultSalesName || cashier.name || 'Kasir'
+    const keterangan = isRumah
+      ? 'Rumah (Owner)'
+      : (salesPersonName || input.defaultSalesName || cashier.name || 'Kasir')
     const recordOmzet = isRumah ? totalCost : total
     tx.set(financeRef, {
       sourceType: isRumah ? 'rumah' : 'sale',

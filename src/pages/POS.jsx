@@ -43,6 +43,7 @@ function CartPanel({
   salesPersons,
   priceTier,
   setPriceTier,
+  isRumah,
   isGrosir,
   isInternal,
   wholesaleThreshold = 20,
@@ -134,9 +135,24 @@ function CartPanel({
                 >
                   Internal (40rb)
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setPriceTier('rumah')}
+                  className={cn(
+                    'rounded px-1.5 py-0.5 font-bold transition',
+                    priceTier === 'rumah'
+                      ? 'bg-rose-600 text-white'
+                      : 'text-slate-500 hover:text-slate-800',
+                  )}
+                  title="Ambilan Rumah / Owner: harga sesuai modal, tanpa fee Magati & Sales"
+                >
+                  Rumah
+                </button>
               </div>
             </div>
-            {isInternal ? (
+            {isRumah ? (
+              <Badge tone="rose">Rumah (Owner)</Badge>
+            ) : isInternal ? (
               <Badge tone="violet">Grosir Internal</Badge>
             ) : isGrosir ? (
               <Badge tone="amber">Grosir (≥{wholesaleThreshold} pcs)</Badge>
@@ -146,19 +162,26 @@ function CartPanel({
           </div>
           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] text-slate-500">
             <span>
-              Harga Jual:{' '}
-              <strong className={isInternal ? 'text-violet-700' : isGrosir ? 'text-amber-700' : 'text-brand-700'}>
+              {isRumah ? 'Harga (Modal): ' : 'Harga Jual: '}
+              <strong className={isRumah ? 'text-rose-700' : isInternal ? 'text-violet-700' : isGrosir ? 'text-amber-700' : 'text-brand-700'}>
                 {formatRupiah(
-                  isInternal
-                    ? Number(settings?.internalWholesalePrice ?? 40000)
-                    : isGrosir
-                      ? Number(settings?.wholesalePrice ?? 45000)
-                      : Number(settings?.retailPrice ?? 50000),
+                  isRumah
+                    ? Number(lines[0]?.unitPrice ?? settings?.internalCostPrice ?? settings?.defaultCostPrice ?? 35000)
+                    : isInternal
+                      ? Number(settings?.internalWholesalePrice ?? 40000)
+                      : isGrosir
+                        ? Number(settings?.wholesalePrice ?? 45000)
+                        : Number(settings?.retailPrice ?? 50000),
                 )}
               </strong>
               /pcs
             </span>
-            {isInternal ? (
+            {isRumah ? (
+              <span>
+                Fee Magati: <strong className="text-slate-600">Rp 0</strong>
+                {' · '}Fee Sales: <strong className="text-slate-600">Rp 0</strong>
+              </span>
+            ) : isInternal ? (
               <span>
                 Modal: <strong className="text-slate-700">{formatRupiah(Number(settings?.internalCostPrice ?? 35000))}</strong>
                 {' · '}Fee Magati: <strong className="text-violet-700">{formatRupiah(Number(settings?.magatiFeeInternal ?? 5000))}</strong>
@@ -218,10 +241,12 @@ function CartPanel({
                       </button>
                     </div>
                     <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-400">
-                      <span className={isInternal ? 'font-bold text-violet-700' : isGrosir ? 'font-bold text-amber-700' : 'text-slate-600'}>
+                      <span className={isRumah ? 'font-bold text-rose-700' : isInternal ? 'font-bold text-violet-700' : isGrosir ? 'font-bold text-amber-700' : 'text-slate-600'}>
                         {formatRupiah(activePrice)}
                       </span>
-                      {isInternal ? (
+                      {isRumah ? (
+                        <span className="rounded bg-rose-50 px-1 text-[9px] font-bold text-rose-700">Rumah</span>
+                      ) : isInternal ? (
                         <span className="rounded bg-violet-50 px-1 text-[9px] font-bold text-violet-700">Internal</span>
                       ) : isGrosir ? (
                         <span className="rounded bg-amber-50 px-1 text-[9px] font-bold text-amber-700">Grosir</span>
@@ -262,8 +287,12 @@ function CartPanel({
       </div>
 
       <div className="shrink-0 space-y-3 border-t border-slate-100 px-4 py-3">
-        {/* Sales/Pembawa selector */}
-        {salesPersons && salesPersons.length > 0 ? (
+        {/* Sales/Pembawa selector (disembunyikan saat mode Rumah/Owner karena tanpa fee) */}
+        {isRumah ? (
+          <div className="rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 py-2 text-[11px] text-rose-800">
+            <span className="font-bold">Mode Rumah (Owner):</span> harga sesuai modal, tanpa fee Sales &amp; Magati, hanya tercatat sebagai transaksi &amp; potong stok.
+          </div>
+        ) : salesPersons && salesPersons.length > 0 ? (
           <div className="relative">
             <User size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <select
@@ -292,7 +321,7 @@ function CartPanel({
             type="text"
             value={customerName}
             onChange={(event) => setCustomerName(event.target.value)}
-            placeholder="Nama pelanggan"
+            placeholder={isRumah ? 'Penerima / Owner (Rumah)' : 'Nama pelanggan'}
             className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/10"
           />
           <input
@@ -376,7 +405,7 @@ export default function POS() {
   const [customerName, setCustomerName] = useState('')
   const [note, setNote] = useState('')
   const [salesPersonId, setSalesPersonId] = useState('')
-  const [priceTier, setPriceTier] = useState('auto') // 'auto' | 'retail' | 'wholesale'
+  const [priceTier, setPriceTier] = useState('auto') // 'auto' | 'retail' | 'wholesale' | 'internal' | 'rumah'
   const [cartOpen, setCartOpen] = useState(false)
   const [payOpen, setPayOpen] = useState(false)
 
@@ -400,8 +429,9 @@ export default function POS() {
 
   const wholesaleThreshold = Number(settings?.wholesaleMinQty) || 20
   const rawTotalQty = useMemo(() => cart.reduce((sum, item) => sum + (Number(item.qty) || 0), 0), [cart])
-  const isInternal = priceTier === 'internal'
-  const isGrosir = !isInternal && (priceTier === 'wholesale' || (priceTier !== 'retail' && rawTotalQty >= wholesaleThreshold))
+  const isRumah = priceTier === 'rumah'
+  const isInternal = !isRumah && priceTier === 'internal'
+  const isGrosir = !isRumah && !isInternal && (priceTier === 'wholesale' || (priceTier !== 'retail' && rawTotalQty >= wholesaleThreshold))
 
   const cartLines = useMemo(
     () =>
@@ -412,7 +442,8 @@ export default function POS() {
           const basePrice = Number(product.price) || (Number(settings?.retailPrice) || 50000)
           const wholesalePrice = Number(product.wholesalePrice) || (basePrice >= 50000 ? (Number(settings?.wholesalePrice) || 45000) : basePrice)
           const internalPrice = Number(product.internalPrice) || Number(settings?.internalWholesalePrice ?? 40000)
-          const effectivePrice = isInternal ? internalPrice : isGrosir ? wholesalePrice : basePrice
+          const rumahPrice = Number(product.cost) > 0 ? Number(product.cost) : Number(settings?.internalCostPrice ?? settings?.defaultCostPrice ?? 35000)
+          const effectivePrice = isRumah ? rumahPrice : isInternal ? internalPrice : isGrosir ? wholesalePrice : basePrice
           return {
             ...line,
             product,
@@ -421,7 +452,7 @@ export default function POS() {
           }
         })
         .filter(Boolean),
-    [cart, products, isInternal, isGrosir, settings],
+    [cart, products, isRumah, isInternal, isGrosir, settings],
   )
 
   const itemCount = cartLines.reduce((sum, line) => sum + line.qty, 0)
@@ -515,6 +546,7 @@ export default function POS() {
     salesPersons: salesPersons || [],
     priceTier,
     setPriceTier,
+    isRumah,
     isGrosir,
     isInternal,
     wholesaleThreshold,
@@ -732,12 +764,12 @@ export default function POS() {
         settings={settings}
         onSuccess={handleSuccess}
         itemCount={itemCount}
-        salesPersonId={salesPersonId}
-        salesPersonName={selectedSalesPerson?.name || ''}
+        salesPersonId={isRumah ? '' : salesPersonId}
+        salesPersonName={isRumah ? '' : (selectedSalesPerson?.name || '')}
         salesFeeRetail={Number(selectedSalesPerson?.feeRetail ?? selectedSalesPerson?.feePerPcs ?? settings?.salesFeeRetail ?? 5000)}
         salesFeeWholesale={Number(selectedSalesPerson?.feeWholesale ?? selectedSalesPerson?.feePerPcs ?? settings?.salesFeeWholesale ?? 3000)}
         isGrosir={isGrosir}
-        priceTier={isInternal ? 'internal' : isGrosir ? 'wholesale' : 'retail'}
+        priceTier={isRumah ? 'rumah' : isInternal ? 'internal' : isGrosir ? 'wholesale' : 'retail'}
       />
     </div>
   )

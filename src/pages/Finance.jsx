@@ -312,11 +312,11 @@ export default function Finance() {
     const rows = sortedRecords.map((rec, index) => {
       const inD = Number(rec.inDus) || 0
       const outD = Number(rec.outDus) || 0
-      const isRumah = rec.type === 'rumah' || rec.sourceType === 'rumah' || rec.customerNote?.toLowerCase() === 'rumah' || rec.customerNote?.toLowerCase().includes('rumah')
+      const isRumah = rec.type === 'rumah' || rec.sourceType === 'rumah' || rec.priceTier === 'rumah' || rec.paymentMethod === 'rumah' || rec.customerNote?.toLowerCase() === 'rumah' || rec.customerNote?.toLowerCase().includes('rumah')
       
       // Jika transaksi rumah, nilai omzet yang dicatat dan ditampilkan adalah modal (cost), atau rec.omzet jika sudah terisi modal
-      // Default modal per pcs jika tidak tercatat adalah 35000 (atau harga modal produk susu)
-      const estimatedCost = outD * (Number(settings?.defaultCostPrice) || 35000)
+      // Default modal per pcs jika tidak tercatat adalah 35000 (atau harga modal internal/produk)
+      const estimatedCost = outD * (Number(settings?.internalCostPrice ?? settings?.defaultCostPrice ?? 35000))
       const omz = isRumah
         ? (Number(rec.omzet) > 0 ? Number(rec.omzet) : (Number(rec.uangModal) > 0 ? Number(rec.uangModal) : estimatedCost))
         : (Number(rec.omzet) || 0)
@@ -617,7 +617,7 @@ export default function Finance() {
               {/* Baris Data Transaksi Realtime */}
               {filteredRows.length > 0 ? (
                 filteredRows.map((row) => {
-                  const isRumah = row.customerNote?.toLowerCase() === 'rumah' || row.type === 'rumah'
+                  const isRumah = row.customerNote?.toLowerCase() === 'rumah' || row.type === 'rumah' || row.priceTier === 'rumah' || row.paymentMethod === 'rumah'
                   return (
                     <tr
                       key={row.id}
@@ -634,7 +634,11 @@ export default function Finance() {
                       <td className="border border-slate-200 px-3 py-2 font-medium text-slate-800">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span>{row.keterangan}</span>
-                          {row.paymentMethod === 'cash' ? (
+                          {isRumah ? (
+                            <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[9px] font-bold text-rose-700 ring-1 ring-rose-200">
+                              Rumah (Owner)
+                            </span>
+                          ) : row.paymentMethod === 'cash' ? (
                             <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700 ring-1 ring-emerald-200">
                               Tunai (Kasir)
                             </span>
@@ -647,11 +651,11 @@ export default function Finance() {
                               POS
                             </span>
                           ) : null}
-                          {row.priceTier === 'internal' ? (
+                          {!isRumah && row.priceTier === 'internal' ? (
                             <span className="rounded bg-violet-50 px-1 py-0.5 text-[9px] font-bold text-violet-700">
                               Grosir Internal
                             </span>
-                          ) : row.priceTier === 'grosir' ? (
+                          ) : !isRumah && row.priceTier === 'grosir' ? (
                             <span className="rounded bg-amber-50 px-1 py-0.5 text-[9px] font-bold text-amber-700">
                               Grosir
                             </span>

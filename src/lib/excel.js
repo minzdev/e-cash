@@ -220,10 +220,10 @@ export async function exportFinanceTemplateExcel({
 
     const inD = Number(rec.inDus) || 0
     const outD = Number(rec.outDus) || 0
-    const isRumah = rec.type === 'rumah' || rec.sourceType === 'rumah' || rec.customerNote?.toLowerCase() === 'rumah' || rec.customerNote?.toLowerCase().includes('rumah')
+    const isRumah = rec.type === 'rumah' || rec.sourceType === 'rumah' || rec.priceTier === 'rumah' || rec.paymentMethod === 'rumah' || rec.customerNote?.toLowerCase() === 'rumah' || rec.customerNote?.toLowerCase().includes('rumah')
     
     // Transaksi rumah mencatat omzet = modal
-    const estimatedCost = outD * (Number(settings?.defaultCostPrice) || 35000)
+    const estimatedCost = outD * (Number(settings?.internalCostPrice ?? settings?.defaultCostPrice ?? 35000))
     const omz = isRumah
       ? (Number(rec.omzet) > 0 ? Number(rec.omzet) : (Number(rec.uangModal) > 0 ? Number(rec.uangModal) : estimatedCost))
       : (Number(rec.omzet) || 0)

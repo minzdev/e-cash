@@ -67,40 +67,45 @@ export default function PaymentDialog({
   const [paidInput, setPaidInput] = useState('')
   const [processing, setProcessing] = useState(false)
   const [completed, setCompleted] = useState(null)
-  const [rumahPricing, setRumahPricing] = useState('free') // 'free' | 'cost' | 'normal'
+  const [rumahPricing, setRumahPricing] = useState('owner') // 'owner' | 'cost' | 'normal' | 'free'
   const [rumahNote, setRumahNote] = useState('Keperluan Rumah / Pemilik')
 
   useEffect(() => {
     if (open) {
-      setMethod('cash')
+      setMethod(priceTier === 'rumah' ? 'rumah' : 'cash')
       setPaidInput('')
       setProcessing(false)
       setCompleted(null)
-      setRumahPricing('free')
+      setRumahPricing('owner')
       setRumahNote('Keperluan Rumah / Pemilik')
     }
-  }, [open])
+  }, [open, priceTier])
 
   const totalCost = useMemo(() => {
-    const internalCost = Number(settings?.internalCostPrice ?? 35000)
+    const fallbackCost = Number(settings?.internalCostPrice ?? settings?.defaultCostPrice ?? 35000)
     return (lines || []).reduce((sum, line) => {
-      const cost = priceTier === 'internal' ? internalCost : (Number(line.product?.cost ?? line.cost) || 0)
+      const rawCost = Number(line.product?.cost ?? line.cost) || 0
+      const cost = priceTier === 'internal'
+        ? fallbackCost
+        : priceTier === 'rumah' || method === 'rumah'
+          ? (rawCost > 0 ? rawCost : fallbackCost)
+          : rawCost
       return sum + cost * (Number(line.qty) || 0)
     }, 0)
-  }, [lines, priceTier, settings])
+  }, [lines, priceTier, method, settings])
 
   const effectiveTotal =
     method === 'rumah'
       ? rumahPricing === 'free'
         ? 0
-        : rumahPricing === 'cost'
-          ? totalCost
-          : total
+        : rumahPricing === 'normal'
+          ? total
+          : totalCost
       : total
 
   const paid =
     method === 'rumah'
-      ? effectiveTotal
+      ? (rumahPricing === 'owner' || rumahPricing === 'free' ? 0 : effectiveTotal)
       : method === 'cash'
         ? Number(paidInput) || 0
         : effectiveTotal
@@ -128,21 +133,22 @@ export default function PaymentDialog({
     try {
       const sale = await api.createSale({
         items: (lines || []).map((line) => ({ productId: line.productId, qty: line.qty })),
-        discount: method === 'rumah' && rumahPricing === 'free' ? 0 : discount,
-        taxRate: method === 'rumah' && rumahPricing === 'free' ? 0 : taxRate,
+        discount: method === 'rumah' && rumahPricing !== 'normal' ? 0 : discount,
+        taxRate: method === 'rumah' && rumahPricing !== 'normal' ? 0 : taxRate,
         shipping: method === 'rumah' ? 0 : shipping,
         paymentMethod: method,
         priceTier,
         wholesaleMinQty: Number(settings?.wholesaleMinQty) || 20,
         internalWholesalePrice: Number(settings?.internalWholesalePrice ?? 40000),
         internalCostPrice: Number(settings?.internalCostPrice ?? 35000),
+        defaultCostPrice: Number(settings?.defaultCostPrice ?? 35000),
         rumahPricing: method === 'rumah' ? rumahPricing : null,
         paid,
         customerName: method === 'rumah' ? (customerName || 'Owner (Rumah)') : customerName,
         note: method === 'rumah' ? (note ? `${note} · [Ambilan Rumah]` : rumahNote) : note,
         cashier,
-        salesPersonId,
-        salesPersonName,
+        salesPersonId: method === 'rumah' || priceTier === 'rumah' ? '' : salesPersonId,
+        salesPersonName: method === 'rumah' || priceTier === 'rumah' ? '' : salesPersonName,
         salesFeeRetail,
         salesFeeWholesale,
         salesFeeInternal: Number(settings?.salesFeeInternal ?? 0),
@@ -208,9 +214,11 @@ export default function PaymentDialog({
             {method === 'rumah'
               ? rumahPricing === 'free'
                 ? 'Catat ambilan rumah (Rp 0)'
-                : rumahPricing === 'cost'
-                  ? `Catat ambilan modal · ${formatRupiah(totalCost)}`
-                  : `Catat ambilan normal · ${formatRupiah(total)}`
+                : rumahPricing === 'owner'
+                  ? `Catat transaksi rumah · ${formatRupiah(totalCost)}`
+                  : rumahPricing === 'cost'
+                    ? `Catat bayar modal · ${formatRupiah(totalCost)}`
+                    : `Catat bayar normal · ${formatRupiah(total)}`
               : `Selesaikan pembayaran · ${formatRupiah(effectiveTotal)}`}
           </Button>
         )
@@ -226,8 +234,14 @@ export default function PaymentDialog({
               {formatRupiah(completed.total)}
             </p>
             <p className="mt-0.5 text-xs text-slate-500">
-              Dibayar {formatRupiah(completed.paid)} · Kembali{' '}
-              <span className="font-bold text-emerald-600">{formatRupiah(completed.change)}</span>
+              {completed.paymentMethod === 'rumah' && Number(completed.paid) === 0 ? (
+                <span>Ambilan Rumah (Owner) · Hanya dicatat (Rp 0 masuk kas)</span>
+              ) : (
+                <>
+                  Dibayar {formatRupiah(completed.paid)} · Kembali{' '}
+                  <span className="font-bold text-emerald-600">{formatRupiah(completed.change)}</span>
+                </>
+              )}
             </p>
             {completed.customerName ? (
               <p className="mt-1 text-[11px] text-slate-400">Pelanggan: {completed.customerName}</p>
@@ -328,25 +342,27 @@ export default function PaymentDialog({
                 <span className="text-xs font-bold uppercase tracking-wider">Opsi Ambilan Pemilik / Rumah</span>
               </div>
               <p className="text-[11px] leading-relaxed text-rose-700">
-                Barang yang diambil akan <span className="font-bold underline">langsung memotong stok fisik secara realtime</span>.
-                Pilih skema pembukuan di bawah:
+                Harga disamakan dengan <span className="font-bold">modal</span>, <span className="font-bold">tanpa fee Magati &amp; Sales</span>, serta{' '}
+                <span className="font-bold underline">langsung memotong stok fisik</span>. Karena Rumah = Owner, default hanya ditulis transaksinya (tidak menambah kas admin).
               </p>
 
               <div>
-                <p className="mb-1.5 text-xs font-semibold text-slate-700">Skema Pembayaran Rumah</p>
-                <div className="grid grid-cols-3 gap-2">
+                <p className="mb-1.5 text-xs font-semibold text-slate-700">Skema Pembukuan Rumah</p>
+                <div className={cn('grid gap-2', total > totalCost ? 'grid-cols-3' : 'grid-cols-2')}>
                   <button
                     type="button"
-                    onClick={() => setRumahPricing('free')}
+                    onClick={() => setRumahPricing('owner')}
                     className={cn(
                       'flex flex-col items-center justify-center rounded-xl border p-2.5 text-center transition',
-                      rumahPricing === 'free'
+                      rumahPricing === 'owner'
                         ? 'border-rose-500 bg-white shadow-sm ring-2 ring-rose-500/20 text-rose-700 font-bold'
                         : 'border-slate-200 bg-white/70 text-slate-600 hover:bg-white',
                     )}
                   >
-                    <span className="text-xs">Gratis / Prive</span>
-                    <span className="mt-0.5 text-[11px] font-extrabold text-emerald-600">Rp 0 (Tidak Bayar)</span>
+                    <span className="text-xs">Catat Saja (Owner)</span>
+                    <span className="mt-0.5 text-[11px] font-extrabold text-rose-600">
+                      {formatRupiah(totalCost)} · Non-Kas
+                    </span>
                   </button>
 
                   <button
@@ -359,23 +375,25 @@ export default function PaymentDialog({
                         : 'border-slate-200 bg-white/70 text-slate-600 hover:bg-white',
                     )}
                   >
-                    <span className="text-xs">Bayar Modal/HPP</span>
+                    <span className="text-xs">Bayar Modal ke Kasir</span>
                     <span className="mt-0.5 text-[11px] font-extrabold text-slate-800">{formatRupiah(totalCost)}</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setRumahPricing('normal')}
-                    className={cn(
-                      'flex flex-col items-center justify-center rounded-xl border p-2.5 text-center transition',
-                      rumahPricing === 'normal'
-                        ? 'border-rose-500 bg-white shadow-sm ring-2 ring-rose-500/20 text-rose-700 font-bold'
-                        : 'border-slate-200 bg-white/70 text-slate-600 hover:bg-white',
-                    )}
-                  >
-                    <span className="text-xs">Bayar Normal</span>
-                    <span className="mt-0.5 text-[11px] font-extrabold text-slate-800">{formatRupiah(total)}</span>
-                  </button>
+                  {total > totalCost ? (
+                    <button
+                      type="button"
+                      onClick={() => setRumahPricing('normal')}
+                      className={cn(
+                        'flex flex-col items-center justify-center rounded-xl border p-2.5 text-center transition',
+                        rumahPricing === 'normal'
+                          ? 'border-rose-500 bg-white shadow-sm ring-2 ring-rose-500/20 text-rose-700 font-bold'
+                          : 'border-slate-200 bg-white/70 text-slate-600 hover:bg-white',
+                      )}
+                    >
+                      <span className="text-xs">Bayar Normal</span>
+                      <span className="mt-0.5 text-[11px] font-extrabold text-slate-800">{formatRupiah(total)}</span>
+                    </button>
+                  ) : null}
                 </div>
               </div>
 
@@ -393,11 +411,17 @@ export default function PaymentDialog({
                 />
               </div>
 
-              <div className="flex items-center justify-between rounded-xl bg-white p-2.5 text-xs ring-1 ring-rose-200">
-                <span className="text-slate-600">Total Masuk Kas:</span>
-                <span className="font-extrabold text-rose-600">
-                  {formatRupiah(effectiveTotal)}
-                </span>
+              <div className="space-y-1 rounded-xl bg-white p-2.5 text-xs ring-1 ring-rose-200">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-600">Nilai Transaksi (Modal):</span>
+                  <span className="font-extrabold text-slate-800">{formatRupiah(effectiveTotal)}</span>
+                </div>
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-slate-500">Masuk Kas Admin:</span>
+                  <span className="font-bold text-rose-600">
+                    {rumahPricing === 'owner' || rumahPricing === 'free' ? 'Rp 0 (Hanya Dicatat)' : formatRupiah(paid)}
+                  </span>
+                </div>
               </div>
             </div>
           ) : method === 'cash' ? (

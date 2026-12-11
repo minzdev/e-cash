@@ -39,6 +39,7 @@ const METHOD_TONES = {
   qris: 'violet',
   transfer: 'sky',
   card: 'amber',
+  rumah: 'rose',
 }
 
 export default function Transactions() {
@@ -292,6 +293,9 @@ export default function Transactions() {
                       </td>
                       <td className="px-3 py-3 text-right font-bold text-slate-800">
                         {formatRupiah(sale.total)}
+                        {sale.paymentMethod === 'rumah' && Number(sale.paid) === 0 && Number(sale.total) > 0 ? (
+                          <span className="block text-[10px] font-medium text-rose-600">Modal · Non-kas</span>
+                        ) : null}
                       </td>
                       <td className="px-3 py-3">
                         <Badge tone={sale.status === 'void' ? 'rose' : 'green'} dot>

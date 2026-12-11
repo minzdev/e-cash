@@ -58,6 +58,7 @@ const METHOD_COLORS = {
   qris: '#8b5cf6',
   transfer: '#0ea5e9',
   card: '#f59e0b',
+  rumah: '#f43f5e',
 }
 
 const METHOD_TONES = {
@@ -65,6 +66,7 @@ const METHOD_TONES = {
   qris: 'violet',
   transfer: 'sky',
   card: 'amber',
+  rumah: 'rose',
 }
 
 function SalesTooltip({ active, payload, label }) {
